@@ -1,0 +1,351 @@
+
+<section class="area-management" aria-labelledby="gestion-areas-title">
+  <h1 id="gestion-areas-title">Gestión de Áreas</h1>
+
+  <!-- MENSAJES EN LA PANTALLA PRINCIPAL -->
+
+  @if (errorMessage) {
+    <div class="backend-error" role="alert">
+      <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+      <span>{{ errorMessage }}</span>
+      <button
+        type="button"
+        aria-label="Cerrar mensaje de error"
+        (click)="cerrarMensajeError()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+  }
+
+  @if (successMessage) {
+    <div class="backend-success" role="status">
+      <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+      <span>{{ successMessage }}</span>
+      <button
+        type="button"
+        aria-label="Cerrar mensaje de éxito"
+        (click)="cerrarMensajeExito()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+  }
+
+  <section class="areas-panel" aria-labelledby="areas-panel-title">
+    <header class="panel-header">
+      <h2 id="areas-panel-title">Gestión de Áreas</h2>
+      <button class="add-area" type="button" (click)="openNewArea()">
+        <i class="bi bi-plus-square-fill" aria-hidden="true"></i>
+        <span>Nueva Área</span>
+      </button>
+    </header>
+
+    <form class="filters" (submit)="applySearch($event)">
+      <label class="search-filter" for="area-search">
+        <span>Filtro: <small>(presiona Enter)</small></span>
+        <input
+          id="area-search"
+          type="search"
+          autocomplete="off"
+          [value]="searchInput"
+          (input)="onSearchInput($event)"
+        />
+      </label>
+
+      <button class="visually-hidden" type="submit">
+        Filtrar áreas
+      </button>
+
+      <fieldset class="status-filter">
+        <legend class="visually-hidden">
+          Filtrar áreas por estado
+        </legend>
+
+        <label>
+          <input
+            type="radio"
+            name="area-status"
+            [checked]="statusFilter === 'activos'"
+            (change)="setStatusFilter('activos')"
+          />
+          Activos
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="area-status"
+            [checked]="statusFilter === 'bajas'"
+            (change)="setStatusFilter('bajas')"
+          />
+          Bajas
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="area-status"
+            [checked]="statusFilter === 'todos'"
+            (change)="setStatusFilter('todos')"
+          />
+          Todos
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Nombre del Área</th>
+            <th scope="col">Estado</th>
+            <th scope="col" aria-label="Modificar">Modificar</th>
+            <th scope="col" aria-label="Dar de baja o eliminar">Eliminar</th>
+            <th scope="col" aria-label="Habilitar">Habilitar</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (area of visibleAreas; track area.id) {
+            <tr>
+              <td class="area-name">
+                {{ area.nombre }}
+              </td>
+
+              <td>
+                <span
+                  class="status-dot"
+                  [class.status-dot-active]="area.activa"
+                  [class.status-dot-inactive]="!area.activa"
+                  [attr.aria-label]="area.activa ? 'Área activa' : 'Área dada de baja'"
+                  [title]="area.activa ? 'Activa' : 'Dada de baja'"
+                  role="img">
+                </span>
+              </td>
+
+              <td>
+                <button
+                  class="icon-action"
+                  type="button"
+                  aria-label="Modificar área (M)"
+                  title="Modificar (M)"
+                  (click)="editArea(area)">
+                  <i class="bi bi-pencil" aria-hidden="true"></i>
+                </button>
+              </td>
+
+              <td>
+                <button
+                  class="icon-action delete-action"
+                  type="button"
+                  aria-label="Eliminar área"
+                  title="Eliminar"
+                  [disabled]="!area.activa"
+                  (click)="requestAreaAction(area, 'delete')">
+                  <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+              </td>
+
+              <td>
+                <button
+                  class="icon-action enable-action"
+                  type="button"
+                  aria-label="Habilitar área"
+                  title="Habilitar"
+                  [disabled]="area.activa"
+                  (click)="requestAreaAction(area, 'enable')">
+                  <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td class="empty-state" colspan="5">
+                No hay áreas que coincidan con los filtros.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="table-footer">
+      <span>
+        Mostrando {{ firstItem }}-{{ lastItem }}
+        de {{ filteredAreas.length }}
+      </span>
+
+      <nav class="pagination" aria-label="Paginación de áreas">
+        <button
+          type="button"
+          aria-label="Primera página"
+          [disabled]="page === 1"
+          (click)="setPage(1)">
+          <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+        </button>
+
+        <button
+          type="button"
+          aria-label="Página anterior"
+          [disabled]="page === 1"
+          (click)="setPage(page - 1)">
+          <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </button>
+
+        @for (pageNumber of pageNumbers; track pageNumber) {
+          <button
+            type="button"
+            [class.current-page]="page === pageNumber"
+            [attr.aria-current]="page === pageNumber ? 'page' : null"
+            [attr.aria-label]="'Página ' + pageNumber"
+            (click)="setPage(pageNumber)">
+            {{ pageNumber }}
+          </button>
+        }
+
+        <button
+          type="button"
+          aria-label="Página siguiente"
+          [disabled]="page === totalPages"
+          (click)="setPage(page + 1)">
+          <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
+
+        <button
+          type="button"
+          aria-label="Última página"
+          [disabled]="page === totalPages"
+          (click)="setPage(totalPages)">
+          <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+        </button>
+      </nav>
+    </footer>
+  </section>
+</section>
+
+@if (editorOpen) {
+  <div
+    class="editor-backdrop"
+    role="presentation"
+    (click)="closeEditor()">
+
+    <section
+      class="area-editor"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="area-editor-title"
+      (click)="$event.stopPropagation()">
+
+      <header class="editor-header">
+        <h2 id="area-editor-title">
+          {{ editingAreaId === null ? 'Adicionar Áreas..' : 'Modificar Área..' }}
+        </h2>
+
+        <button
+          type="button"
+          aria-label="Cerrar formulario"
+          (click)="closeEditor()">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <form (submit)="saveArea($event)">
+
+        <div class="area-name-field">
+          <label for="area-name">
+            Nombre del Área:
+          </label>
+
+          <input
+            id="area-name"
+            type="text"
+            required
+            maxlength="100"
+            autofocus
+            [value]="draftName"
+            (input)="draftName = $any($event.target).value"
+          />
+        </div>
+
+        <!-- MENSAJE DE VALIDACION DEL FORMULARIO -->
+
+        @if (formError) {
+          <p class="form-error" role="alert">
+            {{ formError }}
+          </p>
+        }
+
+        <footer class="editor-actions">
+          <button type="submit">
+            {{ editingAreaId === null ? 'Guardar' : 'Modificar' }}
+          </button>
+
+          <button type="button" (click)="closeEditor()">
+            Cancelar
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (confirmationOpen && confirmationAction) {
+  <div
+    class="confirmation-backdrop"
+    role="presentation"
+    (click)="closeConfirmation()">
+
+    <section
+      class="area-confirmation"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="area-confirmation-title"
+      aria-describedby="area-confirmation-message"
+      (click)="$event.stopPropagation()">
+
+      <h2 id="area-confirmation-title">
+        @switch (confirmationAction) {
+          @case ('save') { Confirmar operación }
+          @case ('delete') { Confirmar eliminación }
+          @case ('enable') { Confirmar habilitación }
+        }
+      </h2>
+
+      <p id="area-confirmation-message">
+        @switch (confirmationAction) {
+          @case ('save') {
+            ¿Confirma que desea
+            {{ editingAreaId === null ? 'guardar' : 'modificar' }}
+            el área «{{ pendingAreaName }}»?
+          }
+
+          @case ('delete') {
+            ¿Deseas eliminar el área
+            «{{ confirmationArea?.nombre }}»?
+            Esta acción no se puede deshacer.
+          }
+
+          @case ('enable') {
+            ¿Deseas habilitar el área
+            «{{ confirmationArea?.nombre }}»?
+          }
+        }
+      </p>
+
+      <footer>
+        <button
+          type="button"
+          class="confirm-action"
+          (click)="confirmAreaAction()">
+          Aceptar
+        </button>
+
+        <button
+          type="button"
+          class="cancel-action"
+          (click)="closeConfirmation()">
+          Cancelar
+        </button>
+      </footer>
+    </section>
+  </div>
+}

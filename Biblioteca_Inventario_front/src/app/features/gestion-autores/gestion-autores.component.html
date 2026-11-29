@@ -1,0 +1,115 @@
+<section class="authors-management" aria-labelledby="authors-title">
+  <h1 id="authors-title" class="visually-hidden">Gestión de Autores</h1>
+  <fieldset class="authors-panel" aria-labelledby="authors-panel-title">
+    <legend id="authors-panel-title">Gestión Autores :</legend>
+    <div *ngIf="successMessage" class="alert alert-success" role="status">{{ successMessage }}</div>
+    <!-- Mensaje de error general añadido -->
+    <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+
+    <header class="panel-header">
+      <button type="button" class="add-author" (click)="nueva()">
+        <i class="bi bi-plus-square-fill" aria-hidden="true"></i>
+        <span>Nuevo Autor</span>
+      </button>
+    </header>
+
+    <form class="filters" (submit)="ejecutarBusqueda($event)">
+      <label class="search-filter" for="author-search">
+        <span>Filtro:</span>
+        <input id="author-search" name="author-search" type="search" autocomplete="off" [(ngModel)]="textoBusqueda" />
+      </label>
+      <button class="visually-hidden" type="submit">Filtrar autores</button>
+
+      <fieldset class="status-filter">
+        <legend class="visually-hidden">Filtrar autores por estado</legend>
+        <label><input type="radio" name="estado" [checked]="filtro === 'activos'" (change)="cambiarFiltro('activos')" /> Activos</label>
+        <label><input type="radio" name="estado" [checked]="filtro === 'bajas'" (change)="cambiarFiltro('bajas')" /> Bajas</label>
+        <label><input type="radio" name="estado" [checked]="filtro === 'todos'" (change)="cambiarFiltro('todos')" /> Todos</label>
+      </fieldset>
+    </form>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Apellidos y Nombres</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Modificar</th>
+            <th scope="col">Eliminar</th>
+            <th scope="col">Habilitar</th>
+            <th scope="col">Ver / imprimir</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let registro of paginaActual">
+            <td class="author-name">{{ registro['ap'] }} {{ registro['am'] }} {{ registro['nombre'] }}</td>
+            <td>
+              <span class="status-dot" [class.status-dot-active]="registro['estado'] !== 0" [class.status-dot-inactive]="registro['estado'] === 0" [attr.aria-label]="registro['estado'] === 0 ? 'Autor dado de baja' : 'Autor activo'" [title]="registro['estado'] === 0 ? 'Dado de baja' : 'Activo'" role="img"></span>
+            </td>
+            <td>
+              <button class="icon-action" type="button" aria-label="Modificar autor (M)" title="Modificar (M)" (click)="editar(registro)">
+                <i class="bi bi-pencil" aria-hidden="true"></i>
+              </button>
+            </td>
+            <td>
+              <button class="icon-action delete-action" type="button" aria-label="Dar de baja autor" title="Dar de baja" [disabled]="registro['estado'] === 0" (click)="pedirCambio('baja', registro)">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
+            </td>
+            <td>
+              <button class="icon-action enable-action" type="button" aria-label="Habilitar autor" title="Habilitar" [disabled]="registro['estado'] !== 0" (click)="pedirCambio('habilitar', registro)">
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+              </button>
+            </td>
+            <td>
+              <button class="icon-action print-action" type="button" aria-label="Ver e imprimir ficha del autor" title="Ver / imprimir (V)" (click)="imprimir(registro)">
+                <i class="bi bi-printer-fill" aria-hidden="true"></i>
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="!paginaActual.length">
+            <td class="empty-state" colspan="6">No hay autores que coincidan con los filtros.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p *ngIf="printError" class="print-error" role="alert">{{ printError }}</p>
+
+    <footer class="table-footer">
+      <nav class="pagination" aria-label="Paginación de autores">
+        <button type="button" aria-label="Primera página" [disabled]="pagina === 1" (click)="cambiarPagina(1)">&lt;&lt;</button>
+        <button *ngFor="let numero of paginas" type="button" [class.current-page]="pagina === numero" [attr.aria-current]="pagina === numero ? 'page' : null" [attr.aria-label]="'Página ' + numero" (click)="cambiarPagina(numero)">{{ numero }}</button>
+        <button type="button" aria-label="Última página" [disabled]="pagina === totalPaginas" (click)="cambiarPagina(totalPaginas)">&gt;&gt;</button>
+      </nav>
+    </footer>
+  </fieldset>
+</section>
+
+<div *ngIf="modalAbierto" class="editor-backdrop" role="presentation" (click)="cerrar()">
+  <section class="dialog" [class.editing]="editando !== null" role="dialog" aria-modal="true" aria-labelledby="author-editor-title" (click)="$event.stopPropagation()">
+    <header class="editor-header"><h2 id="author-editor-title">{{ editando ? 'Modificar Datos del Autor ..' : 'Adicionar Nuevo Autor ..' }}</h2><button type="button" aria-label="Cerrar formulario" (click)="cerrar()"><i class="bi bi-x-lg" aria-hidden="true"></i></button></header>
+    <form #formRegistro="ngForm" (ngSubmit)="guardar()">
+      <div class="form-grid">
+        <label class="field"><span>Nombre:</span><input name="nombre" type="text" [(ngModel)]="formulario['nombre']" maxlength="60" required /></label>
+        <label class="field"><span>Ap. Paterno:</span><input name="ap" type="text" [(ngModel)]="formulario['ap']" maxlength="40" /></label>
+        <label class="field"><span>Ap. Materno:</span><input name="am" type="text" [(ngModel)]="formulario['am']" maxlength="40" /></label>
+      </div>
+      <fieldset class="gender-field">
+        <legend>Género:</legend>
+        <label><input type="radio" name="genero" value="M" [(ngModel)]="formulario['genero']" /> Masculino</label>
+        <label><input type="radio" name="genero" value="F" [(ngModel)]="formulario['genero']" /> Femenino</label>
+      </fieldset>
+      <p *ngIf="formError" class="form-error" role="alert">{{ formError }}</p>
+      <div class="footer"><button type="submit" class="confirm-action" [disabled]="formRegistro.invalid">{{ editando ? 'Modificar' : 'Guardar' }}</button><button type="button" class="cancel-action" (click)="cerrar()">Cancelar</button></div>
+    </form>
+  </section>
+</div>
+<div *ngIf="confirmacion" class="confirmation-backdrop" role="presentation">
+  <section class="confirmation-dialog" role="alertdialog" aria-modal="true" aria-labelledby="author-confirmation-title">
+    <h2 id="author-confirmation-title">{{ confirmacion.tipo === 'guardar' ? 'Confirmar transacción' : confirmacion.tipo === 'baja' ? 'Seguro de Eliminar el Autor ?' : 'Seguro de habilitar el Autor ?' }}</h2>
+    <p *ngIf="confirmacion.tipo === 'guardar'">¿Confirma que desea {{ confirmacion.original ? 'modificar' : 'guardar' }} los datos del autor {{ confirmacion.registro['nombre'] }} {{ confirmacion.registro['ap'] }} {{ confirmacion.registro['am'] }}?</p>
+    <p *ngIf="confirmacion.tipo === 'habilitar'">Se habilitará al autor {{ confirmacion.registro['nombre'] }} {{ confirmacion.registro['ap'] }}.</p>
+    <footer class="footer"><button type="button" class="confirm-action" (click)="confirmarCambio()">{{ confirmacion.tipo === 'baja' || confirmacion.tipo === 'habilitar' ? 'Aceptar' : confirmacion.tipo === 'guardar' ? (confirmacion.original ? 'Modificar' : 'Guardar') : 'Confirmar' }}</button><button type="button" class="cancel-action" (click)="confirmacion=null">Cancelar</button></footer>
+  </section>
+</div>

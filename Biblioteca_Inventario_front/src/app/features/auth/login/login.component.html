@@ -1,0 +1,76 @@
+@if (!connectionMode) {
+<form class="profile-login" [formGroup]="loginForm" (ngSubmit)="submitProfile()">
+  <div class="profile-header">
+    <div class="profile-photo" [class.has-image]="profileImage">
+      @if (profileImage) {
+        <img [src]="profileImage" alt="Foto del usuario" />
+      } @else {
+        <i class="bi bi-person-fill" aria-hidden="true"></i>
+      }
+      @if (authService.isLoggedIn()) {
+        <button class="change-photo" type="button" (click)="openPhotoModal()">Cambiar foto</button>
+      } @else {
+        <button class="change-photo" type="button" (click)="requestPhotoLogin()">Cambiar foto</button>
+      }
+    </div>
+
+    <div class="account-fields">
+      <input id="login" type="text" [value]="authService.getUserName() ?? 'Invitado'" autocomplete="name" aria-label="Nombre de la persona" readonly />
+    </div>
+  </div>
+
+  <div class="profile-footer">
+    <button type="submit">{{ authService.isLoggedIn() ? 'Desconectarse' : 'Conectarse' }}</button>
+  </div>
+</form>
+} @else {
+<form class="system-login" [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+  <h2 id="system-login-title">Conexión al sistema..</h2>
+  <div class="system-login-fields">
+    <label for="login">Usuario:</label>
+    <input id="login" type="text" formControlName="login" autocomplete="username" />
+    <label for="passwd">Password:</label>
+    <input id="passwd" type="password" formControlName="passwd" autocomplete="current-password" />
+  </div>
+
+  @if (errorMessage || initialMessage) {
+    <p class="alert-error" role="alert">{{ errorMessage || initialMessage }}</p>
+  }
+
+  <div class="system-login-actions">
+    <button type="submit" [disabled]="loginForm.invalid">Aceptar</button>
+    <button type="button" (click)="cancelConnection()">Cancelar</button>
+  </div>
+</form>
+}
+
+@if (!connectionMode && photoModalOpen) {
+  <div class="photo-modal-backdrop" role="presentation" (click)="closePhotoModal()">
+    <section class="photo-modal" role="dialog" aria-modal="true" aria-labelledby="photo-modal-title" (click)="$event.stopPropagation()">
+      <header class="photo-modal-header">
+        <h2 id="photo-modal-title">Modificar Foto</h2>
+        <button type="button" class="photo-modal-close" aria-label="Cerrar ventana" [disabled]="profilePhotoSaving" (click)="closePhotoModal()">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <div class="photo-modal-content">
+        <label for="selected-photo-name">Nueva Foto:</label>
+        <div class="photo-file-picker">
+          <input id="selected-photo-name" type="text" [value]="selectedPhotoName" readonly aria-label="Nombre de la foto seleccionada" />
+          <button type="button" (click)="photoInput.click()">Browse</button>
+          <input #photoInput class="visually-hidden" type="file" accept="image/*" (change)="onPhotoSelected($event)" />
+        </div>
+      </div>
+
+      @if (profilePhotoError) {
+        <p class="alert-error" role="alert">{{ profilePhotoError }}</p>
+      }
+
+      <footer class="photo-modal-actions">
+        <button class="photo-modify" type="button" [disabled]="!pendingProfileImage || profilePhotoSaving" (click)="applyPhoto()">{{ profilePhotoSaving ? 'Guardando...' : 'Modificar' }}</button>
+        <button class="photo-cancel" type="button" [disabled]="profilePhotoSaving" (click)="closePhotoModal()">Cancelar</button>
+      </footer>
+    </section>
+  </div>
+}

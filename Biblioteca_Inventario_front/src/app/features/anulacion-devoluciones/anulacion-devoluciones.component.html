@@ -1,0 +1,152 @@
+<section class="cancellations-page" aria-labelledby="cancel-returns-title">
+  <h1 id="cancel-returns-title" class="visually-hidden">Anulación de devoluciones</h1>
+  <fieldset class="cancellations-panel">
+    <legend>Anular Devoluciones:</legend>
+
+    <form class="cancellation-filters" (submit)="$event.preventDefault(); actualizarFiltros()">
+      <label class="filter-field">
+        <span>Fecha Inicio:</span>
+        <input type="date" name="fechaInicio" [(ngModel)]="fechaInicioFiltro" (ngModelChange)="actualizarFiltros()" />
+      </label>
+
+      <label class="filter-field">
+        <span>Fecha Fin:</span>
+        <input type="date" name="fechaFin" [(ngModel)]="fechaFinFiltro" (ngModelChange)="actualizarFiltros()" />
+      </label>
+
+      <label class="filter-field student-filter">
+        <span>Estudiante:</span>
+        <input type="search" name="estudiante" autocomplete="off" [(ngModel)]="estudianteFiltro" (ngModelChange)="actualizarFiltros()" />
+      </label>
+
+      <fieldset class="status-filter">
+        <legend class="visually-hidden">Filtrar devoluciones por estado</legend>
+        <label><input type="radio" name="estadoDevolucion" value="activos" [(ngModel)]="filtroEstado" (ngModelChange)="actualizarFiltros()" /> Activos</label>
+        <label><input type="radio" name="estadoDevolucion" value="bajas" [(ngModel)]="filtroEstado" (ngModelChange)="actualizarFiltros()" /> Bajas</label>
+        <label><input type="radio" name="estadoDevolucion" value="todos" [(ngModel)]="filtroEstado" (ngModelChange)="actualizarFiltros()" /> Todos</label>
+      </fieldset>
+    </form>
+
+    <p *ngIf="errorGeneral" class="cancellation-error" role="alert">{{ errorGeneral }}</p>
+    <p *ngIf="cargando" class="cancellation-message" role="status">Cargando devoluciones...</p>
+
+    <div class="table-scroll">
+      <table class="cancellations-table">
+        <thead>
+          <tr>
+            <th scope="col" aria-label="Seleccionar devolución">#</th>
+            <th scope="col">Cod.Dev.</th>
+            <th scope="col">Fecha</th>
+            <th scope="col">Estudiante</th>
+            <th scope="col">Cod.Pres.</th>
+            <th scope="col">Estado</th>
+            <th scope="col" aria-label="Anular devolución">B</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let devolucion of devolucionesPagina"
+            [class.selected-row]="devolucionSeleccionada === devolucion.coddev"
+            (click)="seleccionarDevolucion(devolucion)">
+            <td>
+              <input type="radio" name="devolucionSeleccionada"
+                [checked]="devolucionSeleccionada === devolucion.coddev"
+                [attr.aria-label]="'Seleccionar devolución ' + devolucion.coddev"
+                (click)="$event.stopPropagation()"
+                (change)="seleccionarDevolucion(devolucion)" />
+            </td>
+            <td>{{ devolucion.coddev }}</td>
+            <td>{{ devolucion.fecha | date:'dd/MM/yyyy' }}</td>
+            <td class="student-name">{{ devolucion.estudiante || '—' }}</td>
+            <td>{{ devolucion.codip }}</td>
+            <td>
+              <i class="bi"
+                [class.bi-hand-thumbs-up-fill]="devolucion.estado === 1"
+                [class.bi-hand-thumbs-down-fill]="devolucion.estado === 0"
+                [class.status-active]="devolucion.estado === 1"
+                [class.status-inactive]="devolucion.estado === 0"
+                [attr.aria-label]="devolucion.estado === 1 ? 'Devolución activa' : 'Devolución dada de baja'"
+                [title]="devolucion.estado === 1 ? 'Activa' : 'Dada de baja'"
+                role="img"></i>
+            </td>
+            <td>
+              <button class="cancel-return-action" type="button"
+                [attr.aria-label]="'Anular devolución ' + devolucion.coddev"
+                title="Anular devolución"
+                [disabled]="devolucion.estado === 0 || anulando"
+                (click)="$event.stopPropagation(); solicitarAnulacion(devolucion)">
+                <i class="bi bi-trash-fill" aria-hidden="true"></i>
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="!cargando && !devolucionesPagina.length">
+            <td class="empty-state" colspan="7">No hay devoluciones que coincidan con los filtros.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="table-footer">
+      <span>Mostrando {{ primerElemento }}-{{ ultimoElemento }} de {{ devolucionesFiltradas.length }}</span>
+      <nav class="pagination" aria-label="Paginación de devoluciones">
+        <button type="button" aria-label="Primera página" [disabled]="pagina === 1" (click)="cambiarPagina(1)">
+          <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+        </button>
+        <button type="button" aria-label="Página anterior" [disabled]="pagina === 1" (click)="cambiarPagina(pagina - 1)">
+          <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </button>
+        <button *ngFor="let numero of paginas" type="button"
+          [class.current-page]="pagina === numero"
+          [attr.aria-current]="pagina === numero ? 'page' : null"
+          [attr.aria-label]="'Página ' + numero"
+          (click)="cambiarPagina(numero)">{{ numero }}</button>
+        <button type="button" aria-label="Página siguiente" [disabled]="pagina === totalPaginas" (click)="cambiarPagina(pagina + 1)">
+          <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
+        <button type="button" aria-label="Última página" [disabled]="pagina === totalPaginas" (click)="cambiarPagina(totalPaginas)">
+          <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+        </button>
+      </nav>
+    </footer>
+
+    <section class="cancellation-detail" aria-labelledby="cancellation-detail-title">
+      <h2 id="cancellation-detail-title">Detalle de Devoluciones:</h2>
+      <div class="table-scroll">
+        <table class="detail-table">
+          <thead>
+            <tr>
+              <th scope="col">Cod.Inv.</th>
+              <th scope="col">Título Ejemplar</th>
+              <th scope="col">Devuelto</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let detalle of detalleSeleccionado">
+              <td>{{ detalle.codinv }}</td>
+              <td class="detail-title">{{ detalle.titulo }}</td>
+              <td><input type="checkbox" checked disabled [attr.aria-label]="'Ejemplar ' + detalle.codinv + ' registrado como devuelto'" /></td>
+            </tr>
+            <tr *ngIf="!detalleSeleccionado.length">
+              <td class="empty-state" colspan="3">
+                {{ devolucionSeleccionada === null ? 'Selecciona una devolución para ver su detalle.' : 'Esta devolución no tiene ejemplares asociados.' }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </fieldset>
+</section>
+
+<div *ngIf="devolucionPendiente as devolucion" class="cancellation-modal-overlay" role="presentation" (click)="cancelarAnulacion()">
+  <section class="cancellation-confirmation" role="alertdialog" aria-modal="true" aria-labelledby="cancel-return-title" (click)="$event.stopPropagation()">
+    <h2 id="cancel-return-title">Anular devolución</h2>
+    <p>¿Seguro que deseas anular la devolución {{ devolucion.coddev }}? Sus ejemplares volverán a figurar como pendientes por devolver.</p>
+    <p *ngIf="errorAnulacion" class="cancellation-error" role="alert">{{ errorAnulacion }}</p>
+    <footer class="confirmation-actions">
+      <button type="button" class="confirm-action" [disabled]="anulando" (click)="confirmarAnulacion()">
+        {{ anulando ? 'Procesando...' : 'Aceptar' }}
+      </button>
+      <button type="button" class="dismiss-action" [disabled]="anulando" (click)="cancelarAnulacion()">Cancelar</button>
+    </footer>
+  </section>
+</div>

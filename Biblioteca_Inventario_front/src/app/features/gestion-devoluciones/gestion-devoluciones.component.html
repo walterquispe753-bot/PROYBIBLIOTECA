@@ -1,0 +1,165 @@
+<section class="returns-page" aria-labelledby="returns-title">
+  <h1 id="returns-title" class="visually-hidden">Gestión de devoluciones</h1>
+  <fieldset class="returns-panel">
+    <legend>Gestión Devoluciones:</legend>
+
+    <form class="return-filters" (submit)="$event.preventDefault(); actualizarFiltros()">
+      <label class="filter-field">
+        <span>Fecha Inicio:</span>
+        <input type="date" name="fechaInicio" [(ngModel)]="fechaInicioFiltro" (ngModelChange)="actualizarFiltros()" />
+      </label>
+
+      <label class="filter-field">
+        <span>Fecha Fin:</span>
+        <input type="date" name="fechaFin" [(ngModel)]="fechaFinFiltro" (ngModelChange)="actualizarFiltros()" />
+      </label>
+
+      <label class="filter-field student-filter">
+        <span>Estudiante:</span>
+        <input type="search" name="estudiante" autocomplete="off" [(ngModel)]="estudianteFiltro" (ngModelChange)="actualizarFiltros()" />
+      </label>
+
+      <label class="filter-field">
+        <span>Nro. Préstamo / Inventario:</span>
+        <input type="search" name="numeroPrestamo" autocomplete="off" [(ngModel)]="numeroPrestamoFiltro" (ngModelChange)="actualizarFiltros()" />
+      </label>
+
+      <fieldset class="status-filter">
+        <legend class="visually-hidden">Filtrar por estado de ejemplares</legend>
+        <label><input type="radio" name="estadoDevolucion" value="devueltos" [(ngModel)]="filtroEstado" (ngModelChange)="actualizarFiltros()" /> Devueltos</label>
+        <label><input type="radio" name="estadoDevolucion" value="prestados" [(ngModel)]="filtroEstado" (ngModelChange)="actualizarFiltros()" /> Prestados</label>
+      </fieldset>
+    </form>
+
+    <p *ngIf="errorGeneral" class="return-error" role="alert">{{ errorGeneral }}</p>
+    <p *ngIf="errorDevolucion && !confirmacionAbierta" class="return-error" role="alert">{{ errorDevolucion }}</p>
+    <p *ngIf="cargando" class="return-message" role="status">Cargando préstamos...</p>
+
+    <div class="table-scroll">
+      <table class="returns-table">
+        <thead>
+          <tr>
+            <th scope="col" aria-label="Seleccionar préstamo">#</th>
+            <th scope="col">CodPres.</th>
+            <th scope="col">Fecha</th>
+            <th scope="col">Estudiante</th>
+            <th scope="col">F. Inicio</th>
+            <th scope="col">F. Fin</th>
+            <th scope="col">Tipo Pres.</th>
+            <th scope="col">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let prestamo of prestamosPagina"
+            [class.selected-row]="prestamoSeleccionado === prestamo.codip"
+            (click)="seleccionarPrestamo(prestamo)">
+            <td>
+              <input type="radio" name="prestamoSeleccionado"
+                [checked]="prestamoSeleccionado === prestamo.codip"
+                [attr.aria-label]="'Seleccionar préstamo ' + prestamo.codip"
+                (click)="$event.stopPropagation()"
+                (change)="seleccionarPrestamo(prestamo)" />
+            </td>
+            <td>{{ prestamo.codip }}</td>
+            <td>{{ prestamo.fecha | date:'dd/MM/yyyy' }}</td>
+            <td class="student-name">{{ prestamo.estudiante || '—' }}</td>
+            <td>{{ prestamo.fechaInicio | date:'dd/MM/yyyy' }}</td>
+            <td>{{ prestamo.fechaFin | date:'dd/MM/yyyy' }}</td>
+            <td>{{ prestamo.tipo || '—' }}</td>
+            <td>
+              <i class="bi"
+                [class.bi-hand-thumbs-up-fill]="prestamo.estado === 1"
+                [class.bi-hand-thumbs-down-fill]="prestamo.estado === 0"
+                [class.loan-active]="prestamo.estado === 1"
+                [class.loan-inactive]="prestamo.estado === 0"
+                [attr.aria-label]="prestamo.estado === 1 ? 'Préstamo activo' : 'Préstamo dado de baja'"
+                [title]="prestamo.estado === 1 ? 'Préstamo activo' : 'Préstamo dado de baja'"
+                role="img"></i>
+            </td>
+          </tr>
+          <tr *ngIf="!cargando && !prestamosPagina.length">
+            <td class="empty-state" colspan="8">No hay préstamos que coincidan con los filtros.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="table-footer">
+      <span>Mostrando {{ primerElemento }}-{{ ultimoElemento }} de {{ prestamosFiltrados.length }}</span>
+      <nav class="pagination" aria-label="Paginación de préstamos">
+        <button type="button" aria-label="Primera página" [disabled]="pagina === 1" (click)="cambiarPagina(1)">
+          <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+        </button>
+        <button type="button" aria-label="Página anterior" [disabled]="pagina === 1" (click)="cambiarPagina(pagina - 1)">
+          <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </button>
+        <button *ngFor="let numero of paginas" type="button"
+          [class.current-page]="pagina === numero"
+          [attr.aria-current]="pagina === numero ? 'page' : null"
+          [attr.aria-label]="'Página ' + numero"
+          (click)="cambiarPagina(numero)">{{ numero }}</button>
+        <button type="button" aria-label="Página siguiente" [disabled]="pagina === totalPaginas" (click)="cambiarPagina(pagina + 1)">
+          <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
+        <button type="button" aria-label="Última página" [disabled]="pagina === totalPaginas" (click)="cambiarPagina(totalPaginas)">
+          <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+        </button>
+      </nav>
+    </footer>
+
+    <section class="return-detail" aria-labelledby="return-detail-title">
+      <h2 id="return-detail-title">Detalle de Préstamo:</h2>
+      <div class="table-scroll">
+        <table class="detail-table">
+          <thead>
+            <tr>
+              <th scope="col">Cod.Inv.</th>
+              <th scope="col">Título Ejemplar</th>
+              <th scope="col">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let detalle of detalleSeleccionado">
+              <td>{{ detalle.codinv }}</td>
+              <td class="detail-title">{{ detalle.titulo }}</td>
+              <td>
+                <input type="checkbox"
+                  [checked]="detalle.estado === 0 || ejemplaresMarcados.has(detalle.codinv)"
+                  [disabled]="detalle.estado === 0 || guardando"
+                  [attr.aria-label]="detalle.estado === 0 ? 'Ejemplar devuelto' : 'Marcar ejemplar como devuelto'"
+                  (change)="cambiarEstadoDetalle(detalle, $event)" />
+              </td>
+            </tr>
+            <tr *ngIf="!detalleSeleccionado.length">
+              <td class="empty-state" colspan="3">
+                {{ prestamoSeleccionado === null ? 'Selecciona un préstamo para ver su detalle.' : 'Este préstamo no tiene ejemplares asociados.' }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="return-actions">
+      <button class="return-save-action" type="button"
+        [disabled]="!ejemplaresSeleccionados.length || guardando"
+        (click)="solicitarConfirmacion()">
+        Guardar Devolución
+      </button>
+    </div>
+  </fieldset>
+</section>
+
+<div *ngIf="confirmacionAbierta" class="return-modal-overlay" role="presentation" (click)="cancelarConfirmacion()">
+  <section class="return-confirmation" role="alertdialog" aria-modal="true" aria-labelledby="confirm-return-title" (click)="$event.stopPropagation()">
+    <h2 id="confirm-return-title">Confirmar devolución</h2>
+    <p>¿Confirmas la devolución de {{ ejemplaresSeleccionados.length }} ejemplar(es) del préstamo {{ prestamoSeleccionado }}?</p>
+    <p *ngIf="errorDevolucion" class="return-error" role="alert">{{ errorDevolucion }}</p>
+    <footer class="return-confirm-actions">
+      <button type="button" class="return-save-action" [disabled]="guardando" (click)="confirmarDevolucion()">
+        {{ guardando ? 'Guardando...' : 'Aceptar' }}
+      </button>
+      <button type="button" class="return-cancel-action" [disabled]="guardando" (click)="cancelarConfirmacion()">Cancelar</button>
+    </footer>
+  </section>
+</div>

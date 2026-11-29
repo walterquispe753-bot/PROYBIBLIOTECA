@@ -1,0 +1,250 @@
+:host {
+  color: #173b48;
+  display: block;
+}
+
+.catalog-page {
+  margin: 0 auto;
+  max-width: 1000px;
+}
+
+h1 {
+  color: #125b63;
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0 0 12px;
+}
+
+.search-panel,
+.results-panel,
+.viewer-panel {
+  background: #f1f1ef;
+  border: 1px solid #bdbbb2;
+  border-radius: 5px;
+  min-width: 0;
+  padding: 12px;
+}
+
+.search-panel {
+  margin: 0 auto 24px;
+  max-width: 760px;
+}
+
+fieldset legend {
+  color: #173b48;
+  float: none;
+  font-size: 0.9rem;
+  margin: 0;
+  padding: 0 6px;
+  width: auto;
+}
+
+.search-form {
+  display: grid;
+  gap: 8px;
+  margin: 0 auto;
+  max-width: 470px;
+  padding: 0 4px 4px;
+}
+
+.field {
+  display: grid;
+  font-size: 0.85rem;
+  gap: 3px;
+}
+
+.field input,
+.field select {
+  background: #fff;
+  border: 1px solid #c4cbd1;
+  border-radius: 3px;
+  height: 32px;
+  min-width: 0;
+  padding: 4px 7px;
+}
+
+.results-panel {
+  margin: 0 0 20px;
+}
+
+.result-count {
+  margin: 0 0 8px 8px;
+}
+
+.table-scroll {
+  background: #fff;
+  border: 1px solid #aeb5ba;
+  max-height: 480px;
+  overflow: auto;
+}
+
+table {
+  border-collapse: collapse;
+  min-width: 540px;
+  width: 100%;
+}
+
+th,
+td {
+  border-bottom: 1px solid #d5dce0;
+  padding: 8px 10px;
+}
+
+th {
+  background: #f4f6f7;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.number-column {
+  width: 64px;
+}
+
+.result-number {
+  font-weight: 700;
+  text-align: center;
+}
+
+.result-description {
+  text-align: left;
+}
+
+.result-link {
+  background: transparent;
+  border: 0;
+  color: #125b9a;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  padding: 0;
+  text-align: left;
+  text-decoration: underline;
+}
+
+.result-link:hover {
+  color: #0c406e;
+}
+
+.result-details {
+  display: block;
+  font-size: 0.88rem;
+  margin-top: 3px;
+}
+
+.empty-state {
+  color: #5c6870;
+  padding: 24px 12px;
+  text-align: center;
+}
+
+.pagination {
+  align-items: center;
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.pagination button {
+  background: transparent;
+  border: 0;
+  border-radius: 3px;
+  color: #273d4c;
+  cursor: pointer;
+  min-height: 30px;
+  min-width: 30px;
+}
+
+.pagination button:hover:not(:disabled),
+.pagination .current-page {
+  background: #dce9ec;
+  font-weight: 600;
+}
+
+.pagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.viewer-panel {
+  margin: 0;
+  scroll-margin-top: 18px;
+}
+
+.viewer-header {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  margin: 0 4px 10px;
+}
+
+.viewer-header h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.viewer-header p {
+  font-size: 0.85rem;
+  margin: 4px 0 0;
+}
+
+.close-viewer {
+  background: #356d68;
+  border: 0;
+  border-radius: 4px;
+  color: #fff;
+  cursor: pointer;
+  flex: 0 0 auto;
+  padding: 7px 12px;
+}
+
+.viewer-frame {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #aeb5ba;
+  display: flex;
+  height: min(72vh, 680px);
+  justify-content: center;
+  min-height: 340px;
+  overflow: hidden;
+}
+
+.viewer-frame iframe {
+  border: 0;
+  height: 100%;
+  width: 100%;
+}
+
+.printed-book h3 {
+  color: #111;
+  font-size: clamp(1.2rem, 3vw, 1.8rem);
+  margin: 20px;
+  text-align: center;
+}
+
+.pdf-message,
+.message {
+  margin: 12px;
+  text-align: center;
+}
+
+.error-message {
+  color: #a32121;
+}
+
+@media (max-width: 600px) {
+  .search-form {
+    padding: 0;
+  }
+
+  .viewer-header {
+    align-items: flex-start;
+  }
+
+  .viewer-frame {
+    height: 65vh;
+    min-height: 280px;
+  }
+}

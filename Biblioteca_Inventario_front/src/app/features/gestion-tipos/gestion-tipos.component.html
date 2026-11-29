@@ -1,0 +1,147 @@
+<section class="type-management" aria-labelledby="types-title">
+  <h1 id="types-title" class="visually-hidden">Gestión Tipos de Material</h1>
+  <fieldset class="types-panel" aria-labelledby="types-panel-title">
+    <legend id="types-panel-title">Gestión Tipos de Material:</legend>
+    @if (successMessage) {
+      <div class="alert alert-success" role="status">{{ successMessage }}</div>
+    }
+    @if (errorMessage) {
+      <div class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+    }
+
+    <header class="panel-header">
+      <button class="add-type" type="button" (click)="openNewType()">
+        <i class="bi bi-plus-square-fill" aria-hidden="true"></i>
+        <span>Nuevo Tipo</span>
+      </button>
+    </header>
+
+    <form class="filters" (submit)="applySearch($event)">
+      <label class="search-filter" for="type-search">
+        <span>Filtro: <small>(presiona Enter)</small></span>
+        <input id="type-search" type="search" autocomplete="off" [value]="searchInput" (input)="onSearchInput($event)" />
+      </label>
+      <button class="visually-hidden" type="submit">Filtrar tipos</button>
+
+      <fieldset class="status-filter">
+        <legend class="visually-hidden">Filtrar tipos por estado</legend>
+        <label><input type="radio" name="type-status" [checked]="statusFilter === 'activos'" (change)="setStatusFilter('activos')" /> Activos</label>
+        <label><input type="radio" name="type-status" [checked]="statusFilter === 'bajas'" (change)="setStatusFilter('bajas')" /> Bajas</label>
+        <label><input type="radio" name="type-status" [checked]="statusFilter === 'todos'" (change)="setStatusFilter('todos')" /> Todos</label>
+      </fieldset>
+    </form>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Nombre del Tipo</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Modificar</th>
+            <th scope="col">Eliminar</th>
+            <th scope="col">Habilitar</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (type of visibleTypes; track type.id) {
+            <tr>
+              <td class="type-name">{{ type.nombre }}</td>
+              <td>
+                <span class="status-dot" [class.status-dot-active]="type.activo" [class.status-dot-inactive]="!type.activo" [attr.aria-label]="type.activo ? 'Tipo activo' : 'Tipo dado de baja'" [title]="type.activo ? 'Activo' : 'Dado de baja'" role="img"></span>
+              </td>
+              <td>
+                <button class="icon-action" type="button" aria-label="Modificar tipo" title="Modificar" (click)="editType(type)">
+                  <i class="bi bi-pencil" aria-hidden="true"></i>
+                </button>
+              </td>
+              <td>
+                <button class="icon-action delete-action" type="button" aria-label="Eliminar tipo" title="Eliminar" [disabled]="!type.activo" (click)="requestAction(type, 'delete')">
+                  <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+              </td>
+              <td>
+                <button class="icon-action enable-action" type="button" aria-label="Habilitar tipo" title="Habilitar" [disabled]="type.activo" (click)="requestAction(type, 'enable')">
+                  <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td class="empty-state" colspan="5">No hay tipos que coincidan con los filtros.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="table-footer">
+      <span>Mostrando {{ firstItem }}-{{ lastItem }} de {{ filteredTypes.length }}</span>
+      <nav class="pagination" aria-label="Paginación de tipos">
+        <button type="button" aria-label="Primera página" [disabled]="page === 1" (click)="setPage(1)"><i class="bi bi-chevron-double-left" aria-hidden="true"></i></button>
+        <button type="button" aria-label="Página anterior" [disabled]="page === 1" (click)="setPage(page - 1)"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        @for (pageNumber of pageNumbers; track pageNumber) {
+          <button type="button" [class.current-page]="page === pageNumber" [attr.aria-current]="page === pageNumber ? 'page' : null" [attr.aria-label]="'Página ' + pageNumber" (click)="setPage(pageNumber)">{{ pageNumber }}</button>
+        }
+        <button type="button" aria-label="Página siguiente" [disabled]="page === totalPages" (click)="setPage(page + 1)"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        <button type="button" aria-label="Última página" [disabled]="page === totalPages" (click)="setPage(totalPages)"><i class="bi bi-chevron-double-right" aria-hidden="true"></i></button>
+      </nav>
+    </footer>
+  </fieldset>
+</section>
+
+@if (editorOpen) {
+  <div class="editor-backdrop" role="presentation" (click)="closeEditor()">
+    <section class="type-editor" [class.editing]="editingTypeId !== null" role="dialog" aria-modal="true" aria-labelledby="type-editor-title" (click)="$event.stopPropagation()">
+      <header class="editor-header">
+        <h2 id="type-editor-title">{{ editingTypeId === null ? 'Adicionar Tipos ..' : 'Modificar Datos del Tipo..' }}</h2>
+        <button type="button" aria-label="Cerrar formulario" (click)="closeEditor()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+      </header>
+      <form (submit)="saveType($event)">
+        <div class="editor-fields">
+          <label for="type-name">Nombre del Tipo:</label>
+          <input id="type-name" type="text" required maxlength="40" autofocus [value]="draftName" (input)="draftName = $any($event.target).value" />
+          <label for="type-digital">Con Documento:</label>
+          <input id="type-digital" class="digital-document-checkbox" type="checkbox" [checked]="draftDigitalDocument" (change)="draftDigitalDocument = $any($event.target).checked" />
+        </div>
+        @if (formError) {
+          <p class="form-error" role="alert">{{ formError }}</p>
+        }
+        <footer class="editor-actions">
+          <button type="submit">{{ editingTypeId === null ? 'Guardar' : 'Modificar' }}</button>
+          <button type="button" (click)="closeEditor()">Cancelar</button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (confirmationAction) {
+  <div class="confirmation-backdrop" role="presentation" (click)="closeConfirmation()">
+    <section class="type-confirmation" role="alertdialog" aria-modal="true" aria-labelledby="type-confirmation-title" aria-describedby="type-confirmation-message" (click)="$event.stopPropagation()">
+      <h2 id="type-confirmation-title">
+        @switch (confirmationAction) {
+          @case ('save') { Confirmar operación }
+          @case ('delete') { Confirmar eliminación }
+          @case ('enable') { Confirmar habilitación }
+        }
+      </h2>
+      <p id="type-confirmation-message">
+        @switch (confirmationAction) {
+          @case ('save') {
+            ¿Confirma que desea {{ editingTypeId === null ? 'guardar' : 'modificar' }} el tipo «{{ pendingType?.nombre }}»?
+          }
+          @case ('delete') {
+            ¿Deseas dar de baja el tipo «{{ confirmationType?.nombre }}»? Podrás habilitarlo nuevamente después.
+          }
+          @case ('enable') {
+            ¿Deseas habilitar el tipo «{{ confirmationType?.nombre }}»?
+          }
+        }
+      </p>
+      <footer>
+        <button type="button" class="confirm-action" (click)="confirmAction()">Aceptar</button>
+        <button type="button" class="cancel-action" (click)="closeConfirmation()">Cancelar</button>
+      </footer>
+    </section>
+  </div>
+}

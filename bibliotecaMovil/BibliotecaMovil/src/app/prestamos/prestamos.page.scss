@@ -1,0 +1,165 @@
+.prestamos-content {
+  --background: linear-gradient(160deg, #6d3cf7 0%, #5526e8 52%, #4318cf 100%);
+}
+
+ion-header {
+  position: relative;
+  z-index: 2;
+}
+
+ion-toolbar {
+  --background: transparent;
+  --color: #ffffff;
+  --border-width: 0;
+}
+
+ion-toolbar ion-button {
+  --color: #ffffff;
+  --background-hover: rgb(255 255 255 / 12%);
+  --border-radius: 999px;
+}
+
+.menu-trigger {
+  width: 44px;
+  height: 44px;
+}
+
+.menu-dots {
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+}
+
+.menu-dots span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.logout-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  right: 12px;
+  min-width: 184px;
+  padding: 6px;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 16px;
+  background: #481fd1;
+  box-shadow: 0 12px 28px rgb(24 9 77 / 42%);
+}
+
+.logout-menu button {
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+
+.logout-menu button:hover,
+.logout-menu button:focus-visible {
+  background: rgb(255 255 255 / 14%);
+}
+
+.prestamos-shell {
+  display: grid;
+  min-height: 100%;
+  align-content: start;
+  justify-items: center;
+  gap: 20px;
+  padding: 24px 20px 36px;
+  color: #ffffff;
+  text-align: center;
+}
+
+.prestamos-shell img {
+  width: 92px;
+  height: 92px;
+  object-fit: contain;
+  filter: brightness(0) invert(1) drop-shadow(0 6px 14px rgb(22 8 68 / 28%));
+}
+
+.prestamos-shell .prestamos-title {
+  margin: 0 0 8px;
+  color: #ffffff;
+  font-size: clamp(28px, 6vw, 36px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.prestamos-shell p {
+  margin: 8px 0 0;
+  color: rgb(255 255 255 / 84%);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.prestamos-shell section {
+  width: min(100%, 760px);
+}
+
+.prestamos-list {
+  display: grid;
+  gap: 14px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prestamo-card {
+  padding: 18px 20px;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 22px;
+  background: rgb(74 34 206 / 62%);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 12px 26px rgb(24 9 77 / 28%);
+  color: #ffffff;
+  text-align: left;
+}
+
+.prestamo-card strong {
+  color: #46d6ff;
+  font-weight: 600;
+}
+
+.prestamo-card p {
+  margin: 8px 0 0;
+  color: rgb(255 255 255 / 92%);
+  font-size: 14.5px;
+}
+
+.prestamo-card ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: rgb(255 255 255 / 86%);
+  font-size: 14px;
+}
+
+.prestamo-card li + li {
+  margin-top: 4px;
+}
+
+.prestamos-shell button[type='button']:not(.logout-menu button) {
+  margin-top: 14px;
+  padding: 11px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #36ccf7;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgb(24 9 77 / 32%);
+}
+
+.prestamos-shell button[type='button']:not(.logout-menu button):hover {
+  background: #27bfe9;
+}

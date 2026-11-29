@@ -1,0 +1,190 @@
+<section class="assignment-management" aria-labelledby="role-menu-title">
+  <h1 id="role-menu-title">Asignar Menús a un Rol</h1>
+
+  @if (errorMessage) {
+    <div class="feedback feedback-error" role="alert">
+      <span>{{ errorMessage }}</span>
+      <button type="button" aria-label="Cerrar mensaje de error" (click)="closeError()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+  }
+
+  @if (successMessage) {
+    <div class="feedback feedback-success" role="status">
+      <span>{{ successMessage }}</span>
+      <button type="button" aria-label="Cerrar mensaje de éxito" (click)="closeSuccess()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+  }
+
+  <section class="assignment-panel" aria-label="Asignación de menús a rol">
+    <div class="assignment-columns">
+      <section class="list-section" aria-labelledby="role-list-title">
+        <h2 id="role-list-title">Lista de Roles</h2>
+        <form class="list-filters" (submit)="applyRoleSearch($event)">
+          <label for="role-filter">
+            <span>Filtro: <small>(presiona Enter)</small></span>
+            <input id="role-filter" type="search" autocomplete="off" [value]="roleSearchInput" (input)="onRoleSearchInput($event)" />
+          </label>
+          <button class="visually-hidden" type="submit">Filtrar roles</button>
+        </form>
+
+        <div class="list-table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">#</th><th scope="col">LISTA DE ROLES</th></tr>
+            </thead>
+            <tbody>
+              @if (loading) {
+                <tr><td class="empty-state" colspan="2">Cargando...</td></tr>
+              } @else {
+                @for (role of visibleRoles; track trackRole($index, role)) {
+                  <tr [class.selected-row]="selectedRoleId === getRoleId(role)">
+                    <td>
+                      <input
+                        type="radio"
+                        name="selected-role"
+                        [attr.aria-label]="'Seleccionar rol ' + role.nombre"
+                        [checked]="selectedRoleId === getRoleId(role)"
+                        [disabled]="savingMenuId !== null"
+                        (change)="selectRole(role)"
+                      />
+                    </td>
+                    <td class="item-name">{{ role.nombre }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td class="empty-state" colspan="2">No hay roles que coincidan con el filtro.</td></tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="list-footer">
+          <span>{{ filteredRoles.length }} roles</span>
+          <nav class="pagination" aria-label="Paginación de roles">
+            <button type="button" aria-label="Primera página de roles" [disabled]="rolePage === 1" (click)="setRolePage(1)">
+              <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+            </button>
+            <button type="button" aria-label="Página anterior de roles" [disabled]="rolePage === 1" (click)="setRolePage(rolePage - 1)">
+              <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+            @for (pageNumber of rolePageNumbers; track pageNumber) {
+              <button
+                type="button"
+                [class.current-page]="rolePage === pageNumber"
+                [attr.aria-current]="rolePage === pageNumber ? 'page' : null"
+                [attr.aria-label]="'Página ' + pageNumber + ' de roles'"
+                (click)="setRolePage(pageNumber)">
+                {{ pageNumber }}
+              </button>
+            }
+            <button type="button" aria-label="Página siguiente de roles" [disabled]="rolePage === roleTotalPages" (click)="setRolePage(rolePage + 1)">
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+            <button type="button" aria-label="Última página de roles" [disabled]="rolePage === roleTotalPages" (click)="setRolePage(roleTotalPages)">
+              <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+            </button>
+          </nav>
+        </footer>
+      </section>
+
+      <section class="list-section" aria-labelledby="menu-list-title">
+        <h2 id="menu-list-title">Lista de Menús</h2>
+        <form class="list-filters menu-filters" (submit)="applyMenuSearch($event)">
+          <label for="menu-filter">
+            <span>Filtro: <small>(presiona Enter)</small></span>
+            <input id="menu-filter" type="search" autocomplete="off" [value]="menuSearchInput" (input)="onMenuSearchInput($event)" />
+          </label>
+          <button class="visually-hidden" type="submit">Filtrar menús</button>
+
+          <fieldset class="assignment-filter">
+            <legend class="visually-hidden">Filtrar menús por asignación</legend>
+            <label>
+              <input type="radio" name="menu-assignment" [checked]="menuFilter === 'todos'" (change)="setMenuFilter('todos')" />
+              Todos
+            </label>
+            <label>
+              <input type="radio" name="menu-assignment" [checked]="menuFilter === 'asignados'" (change)="setMenuFilter('asignados')" />
+              Sí asignados
+            </label>
+            <label>
+              <input type="radio" name="menu-assignment" [checked]="menuFilter === 'no-asignados'" (change)="setMenuFilter('no-asignados')" />
+              No asignados
+            </label>
+          </fieldset>
+        </form>
+
+        <div class="list-table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">#</th><th scope="col">LISTA DE MENÚS</th></tr>
+            </thead>
+            <tbody>
+              @if (loading) {
+                <tr><td class="empty-state" colspan="2">Cargando...</td></tr>
+              } @else {
+                @for (menu of visibleMenus; track trackMenu($index, menu)) {
+                  <tr>
+                    <td>
+                      <input
+                        type="checkbox"
+                        [attr.aria-label]="'Asignar menú ' + menu.nombre"
+                        [checked]="isAssigned(menu)"
+                        [disabled]="selectedRoleId === null || savingMenuId !== null || getMenuId(menu) === null"
+                        (change)="toggleMenu(menu, $event)"
+                      />
+                    </td>
+                    <td class="item-name">{{ menu.nombre }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td class="empty-state" colspan="2">
+                      {{ selectedRoleId === null && menuFilter !== 'todos'
+                        ? 'Selecciona un rol para ver sus asignaciones.'
+                        : 'No hay menús que coincidan con el filtro.' }}
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (selectedRoleId === null) {
+          <p class="selection-hint">Selecciona un rol para asignarle menús.</p>
+        }
+
+        <footer class="list-footer">
+          <span>{{ filteredMenus.length }} menús</span>
+          <nav class="pagination" aria-label="Paginación de menús">
+            <button type="button" aria-label="Primera página de menús" [disabled]="menuPage === 1" (click)="setMenuPage(1)">
+              <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+            </button>
+            <button type="button" aria-label="Página anterior de menús" [disabled]="menuPage === 1" (click)="setMenuPage(menuPage - 1)">
+              <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+            @for (pageNumber of menuPageNumbers; track pageNumber) {
+              <button
+                type="button"
+                [class.current-page]="menuPage === pageNumber"
+                [attr.aria-current]="menuPage === pageNumber ? 'page' : null"
+                [attr.aria-label]="'Página ' + pageNumber + ' de menús'"
+                (click)="setMenuPage(pageNumber)">
+                {{ pageNumber }}
+              </button>
+            }
+            <button type="button" aria-label="Página siguiente de menús" [disabled]="menuPage === menuTotalPages" (click)="setMenuPage(menuPage + 1)">
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+            <button type="button" aria-label="Última página de menús" [disabled]="menuPage === menuTotalPages" (click)="setMenuPage(menuTotalPages)">
+              <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+            </button>
+          </nav>
+        </footer>
+      </section>
+    </div>
+  </section>
+</section>

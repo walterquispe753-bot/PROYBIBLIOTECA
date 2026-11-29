@@ -1,0 +1,295 @@
+<section class="loans-page" aria-labelledby="loans-title">
+  <h1 id="loans-title" class="visually-hidden">Gestión de Préstamos</h1>
+  <fieldset class="loans-panel">
+    <legend>Gestión Préstamos:</legend>
+
+    <div class="loans-toolbar">
+      <form class="loan-filters">
+        <label class="filter-field">
+          <span>Fecha Inicio:</span>
+          <input type="date" name="fechaInicio" [(ngModel)]="fechaInicioFiltro" (ngModelChange)="actualizarFiltros()" />
+        </label>
+
+        <label class="filter-field">
+          <span>Fecha Fin:</span>
+          <input type="date" name="fechaFin" [(ngModel)]="fechaFinFiltro" (ngModelChange)="actualizarFiltros()" />
+        </label>
+
+        <label class="filter-field student-filter">
+          <span>Estudiante:</span>
+          <input type="search" name="estudiante" autocomplete="off" [(ngModel)]="estudianteFiltro" (ngModelChange)="actualizarFiltros()" />
+        </label>
+
+        <fieldset class="status-filter">
+          <legend class="visually-hidden">Filtrar préstamos por estado</legend>
+          <label><input type="radio" name="estadoPrestamo" value="activos" [(ngModel)]="filtroEstado" (ngModelChange)="actualizarFiltros()" /> Activos</label>
+          <label><input type="radio" name="estadoPrestamo" value="bajas" [(ngModel)]="filtroEstado" (ngModelChange)="actualizarFiltros()" /> Bajas</label>
+          <label><input type="radio" name="estadoPrestamo" value="todos" [(ngModel)]="filtroEstado" (ngModelChange)="actualizarFiltros()" /> Todos</label>
+        </fieldset>
+      </form>
+
+      <button class="add-loan" type="button" aria-label="Nuevo Préstamo" title="Nuevo Préstamo" (click)="abrirNuevoPrestamo()">
+        <i class="bi bi-plus-square-fill" aria-hidden="true"></i>
+        <span>Nuevo Préstamo</span>
+      </button>
+    </div>
+
+    <div class="table-scroll loans-table">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" aria-label="Seleccionar">#</th>
+            <th scope="col">CodPres.</th>
+            <th scope="col">Fecha</th>
+            <th scope="col">Estudiante</th>
+            <th scope="col">F. Inicio</th>
+            <th scope="col">F. Fin</th>
+            <th scope="col">Tipo Pres.</th>
+            <th scope="col">Estado</th>
+            <th scope="col" aria-label="Estado del préstamo">B</th>
+            <th scope="col" aria-label="Ver comprobante">V</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let prestamo of prestamosPagina"
+            [class.selected-row]="prestamoSeleccionado === prestamo.codip"
+            (click)="seleccionarPrestamo(prestamo)">
+            <td>
+              <input
+                type="radio"
+                name="prestamoSeleccionado"
+                [checked]="prestamoSeleccionado === prestamo.codip"
+                [attr.aria-label]="'Ver detalle del préstamo ' + prestamo.codip"
+                (click)="$event.stopPropagation()"
+                (change)="seleccionarPrestamo(prestamo)" />
+            </td>
+            <td>{{ prestamo.codip }}</td>
+            <td>{{ prestamo.fecha | date:'dd/MM/yyyy' }}</td>
+            <td class="student-name">{{ prestamo.estudiante }}</td>
+            <td>{{ prestamo.fechaInicio | date:'dd/MM/yyyy' }}</td>
+            <td>{{ prestamo.fechaFin | date:'dd/MM/yyyy' }}</td>
+            <td>{{ prestamo.tipo }}</td>
+            <td>
+              <i
+                class="bi"
+                [class.bi-hand-thumbs-up-fill]="prestamo.estado === 1"
+                [class.bi-hand-thumbs-down-fill]="prestamo.estado === 0"
+                [class.loan-active]="prestamo.estado === 1"
+                [class.loan-inactive]="prestamo.estado === 0"
+                [attr.aria-label]="prestamo.estado === 1 ? 'Préstamo activo' : 'Préstamo dado de baja'"
+                role="img"></i>
+            </td>
+            <td>
+              <button class="icon-action delete-action" type="button" [attr.aria-label]="'Eliminar préstamo ' + prestamo.codip" title="Eliminar préstamo" [disabled]="prestamo.estado === 0" (click)="$event.stopPropagation(); pedirEliminarPrestamo(prestamo)">
+                <i class="bi bi-trash-fill" aria-hidden="true"></i>
+              </button>
+            </td>
+            <td>
+              <button class="icon-action print-action" type="button" [attr.aria-label]="'Imprimir préstamo ' + prestamo.codip" title="Ver comprobante" (click)="$event.stopPropagation()">
+                <i class="bi bi-printer-fill" aria-hidden="true"></i>
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="!prestamosPagina.length">
+            <td class="empty-state" colspan="10">No hay préstamos que coincidan con los filtros.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="table-footer">
+      <span>Mostrando {{ primerElemento }}-{{ ultimoElemento }} de {{ prestamosFiltrados.length }}</span>
+      <nav class="pagination" aria-label="Paginación de préstamos">
+        <button type="button" aria-label="Primera página" [disabled]="pagina === 1" (click)="cambiarPagina(1)">
+          <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+        </button>
+        <button type="button" aria-label="Página anterior" [disabled]="pagina === 1" (click)="cambiarPagina(pagina - 1)">
+          <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </button>
+        <button
+          *ngFor="let numero of paginas"
+          type="button"
+          [class.current-page]="pagina === numero"
+          [attr.aria-current]="pagina === numero ? 'page' : null"
+          [attr.aria-label]="'Página ' + numero"
+          (click)="cambiarPagina(numero)">
+          {{ numero }}
+        </button>
+        <button type="button" aria-label="Página siguiente" [disabled]="pagina === totalPaginas" (click)="cambiarPagina(pagina + 1)">
+          <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
+        <button type="button" aria-label="Última página" [disabled]="pagina === totalPaginas" (click)="cambiarPagina(totalPaginas)">
+          <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+        </button>
+      </nav>
+    </footer>
+
+    <section class="loan-detail" aria-labelledby="loan-detail-title">
+      <h2 id="loan-detail-title">Detalle de Préstamo:</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Cod.Inv.</th>
+              <th scope="col">Título Ejemplar</th>
+              <th scope="col">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let detalle of detalleSeleccionado">
+              <td>{{ detalle.codinv }}</td>
+              <td class="detail-title">{{ detalle.titulo }}</td>
+              <td>
+                <i
+                  class="bi"
+                  [class.bi-book-half]="detalle.estado === 'prestado'"
+                  [class.bi-check-circle-fill]="detalle.estado === 'devuelto'"
+                  [class.item-loaned]="detalle.estado === 'prestado'"
+                  [class.item-returned]="detalle.estado === 'devuelto'"
+                  [attr.aria-label]="detalle.estado === 'prestado' ? 'Ejemplar prestado' : 'Ejemplar devuelto'"
+                  [title]="detalle.estado === 'prestado' ? 'Prestado' : 'Devuelto'"
+                  role="img"></i>
+              </td>
+            </tr>
+            <tr *ngIf="!detalleSeleccionado.length">
+              <td class="empty-state" colspan="3">
+                {{ prestamoSeleccionado === null ? 'Selecciona un préstamo para ver su detalle.' : 'Este préstamo no tiene ejemplares asociados.' }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </fieldset>
+</section>
+
+<div *ngIf="nuevoPrestamoAbierto" class="loan-modal-overlay" role="presentation" (click)="cerrarNuevoPrestamo()">
+  <section class="loan-modal" role="dialog" aria-modal="true" aria-labelledby="new-loan-title" (click)="$event.stopPropagation()">
+    <header class="loan-modal-header">
+      <h2 id="new-loan-title">Nuevo Préstamo..</h2>
+      <button type="button" aria-label="Cerrar formulario" (click)="cerrarNuevoPrestamo()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <form (ngSubmit)="guardarNuevoPrestamo()">
+      <div class="new-loan-fields">
+        <label class="new-loan-field">
+          <span>Fecha:</span>
+          <input type="date" name="fechaPrestamo" [(ngModel)]="nuevoPrestamo.fecha" required />
+        </label>
+
+        <label class="new-loan-field">
+          <span>Fecha Inicio:</span>
+          <input type="date" name="fechaInicioPrestamo" [(ngModel)]="nuevoPrestamo.fechaInicio" required />
+        </label>
+
+        <label class="new-loan-field">
+          <span>Fecha Fin:</span>
+          <input type="date" name="fechaFinPrestamo" [(ngModel)]="nuevoPrestamo.fechaFin" required />
+        </label>
+
+        <fieldset class="loan-type-field">
+          <legend>Tipo Préstamo:</legend>
+          <label>
+            <input type="radio" name="tipoPrestamo" value="sala" [(ngModel)]="nuevoPrestamo.tipo" required />
+            En Sala
+          </label>
+          <label>
+            <input type="radio" name="tipoPrestamo" value="domicilio" [(ngModel)]="nuevoPrestamo.tipo" />
+            Domicilio
+          </label>
+        </fieldset>
+
+        <label class="new-loan-field student-select-field">
+          <span>Estudiante:</span>
+          <select name="estudiantePrestamo" [(ngModel)]="nuevoPrestamo.estudiante" [disabled]="cargandoPersonas" required>
+            <option [ngValue]="null" disabled>{{ cargandoPersonas ? 'Cargando personas...' : 'Seleccionar Estudiante' }}</option>
+            <option *ngFor="let persona of personasConAcceso" [ngValue]="persona.codper">
+              {{ persona.nombreCompleto }}
+            </option>
+          </select>
+        </label>
+        <p *ngIf="errorPersonas" class="student-load-error" role="alert">{{ errorPersonas }}</p>
+        <p *ngIf="!cargandoPersonas && !errorPersonas && !personasConAcceso.length" class="student-load-error" role="status">
+          No hay personas con usuario registrado.
+        </p>
+      </div>
+
+      <section class="loan-items-editor" aria-labelledby="loan-items-title">
+        <h3 id="loan-items-title">DETALLE EJEMPLARES:</h3>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" aria-label="Agregar o quitar ejemplar">#</th>
+                <th scope="col">Cod.Inv.</th>
+                <th scope="col">Título Ejemplar</th>
+                <th scope="col" aria-label="Quitar ejemplar">B</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let detalle of detallesNuevos; let primero = first">
+                <td>
+                  <button
+                    *ngIf="primero"
+                    class="item-add-action"
+                    type="button"
+                    aria-label="Agregar ejemplar"
+                    title="Agregar ejemplar"
+                    (click)="agregarDetalleNuevo()">
+                    <i class="bi bi-plus-circle-fill" aria-hidden="true"></i>
+                  </button>
+                </td>
+                <td>{{ detalle.codinv ?? '—' }}</td>
+                <td>
+                  <select [name]="'ejemplar-' + detalle.id" [(ngModel)]="detalle.codinv" aria-label="Seleccionar ejemplar">
+                    <option [ngValue]="null">
+                      {{ cargandoEjemplares ? 'Cargando ejemplares...' : (ejemplaresDisponibles.length ? 'Seleccionar ejemplar...' : 'No hay ejemplares disponibles') }}
+                    </option>
+                    <option *ngFor="let ejemplar of ejemplaresDisponiblesPara(detalle.id)" [ngValue]="ejemplar.codinv">
+                      {{ ejemplar.titulo }}
+                    </option>
+                  </select>
+                </td>
+                <td>
+                  <button
+                    class="item-remove-action"
+                    type="button"
+                    [attr.aria-label]="'Quitar fila de ejemplar ' + (detalle.codinv ?? '')"
+                    title="Quitar ejemplar"
+                    (click)="quitarDetalleNuevo(detalle.id)">
+                    <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p *ngIf="errorEjemplares" class="student-load-error" role="alert">{{ errorEjemplares }}</p>
+      </section>
+
+      <p *ngIf="errorAlta" class="loan-form-error" role="alert">{{ errorAlta }}</p>
+
+      <footer class="loan-modal-actions">
+        <button class="loan-save-action" type="submit">Guardar</button>
+        <button class="loan-cancel-action" type="button" (click)="cerrarNuevoPrestamo()">Cancelar</button>
+      </footer>
+    </form>
+  </section>
+</div>
+
+<div *ngIf="prestamoPendienteEliminar as prestamo" class="loan-modal-overlay" role="presentation" (click)="cancelarEliminarPrestamo()">
+  <section class="loan-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-loan-title" (click)="$event.stopPropagation()">
+    <h2 id="delete-loan-title">Eliminar préstamo</h2>
+    <p>¿Seguro que deseas eliminar el préstamo {{ prestamo.codip }}?</p>
+    <p *ngIf="errorEliminarPrestamo" class="loan-form-error" role="alert">{{ errorEliminarPrestamo }}</p>
+    <footer class="loan-modal-actions">
+      <button class="loan-save-action" type="button" [disabled]="eliminandoPrestamo" (click)="eliminarPrestamo(prestamo.codip)">
+        {{ eliminandoPrestamo ? 'Procesando...' : 'Aceptar' }}
+      </button>
+      <button class="loan-cancel-action" type="button" [disabled]="eliminandoPrestamo" (click)="cancelarEliminarPrestamo()">Cancelar</button>
+    </footer>
+  </section>
+</div>

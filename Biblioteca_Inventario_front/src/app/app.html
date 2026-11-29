@@ -1,0 +1,10 @@
+<router-outlet />
+
+@if (successNotification.message()) {
+  <div class="success-overlay">
+    <section class="success-modal" role="alertdialog" aria-modal="true" aria-live="assertive">
+      <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+      <span>{{ successNotification.message() }}</span>
+    </section>
+  </div>
+}

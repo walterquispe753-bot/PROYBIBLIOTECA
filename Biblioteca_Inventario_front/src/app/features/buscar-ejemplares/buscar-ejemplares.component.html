@@ -1,0 +1,121 @@
+<section class="catalog-page" aria-labelledby="catalog-title">
+  <h1 id="catalog-title">Búsqueda de ejemplares</h1>
+
+  <fieldset class="search-panel">
+    <legend>Buscar ejemplares por:</legend>
+    <form class="search-form" (submit)="$event.preventDefault(); aplicarFiltro()">
+      <label class="field">
+        <span>Título:</span>
+        <input type="search" name="titulo" autocomplete="off" [(ngModel)]="filtroTitulo" (ngModelChange)="aplicarFiltro()" />
+      </label>
+
+      <label class="field">
+        <span>Autor:</span>
+        <input type="search" name="autor" autocomplete="off" [(ngModel)]="filtroAutor" (ngModelChange)="aplicarFiltro()" />
+      </label>
+
+      <label class="field">
+        <span>Áreas:</span>
+        <select name="area" [(ngModel)]="filtroArea" (ngModelChange)="aplicarFiltro()">
+          <option value="">Seleccionar una Área ...</option>
+          <option *ngFor="let area of areasDisponibles" [value]="area.nombre">{{ area.nombre }}</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Editoriales:</span>
+        <select name="editorial" [(ngModel)]="filtroEditorial" (ngModelChange)="aplicarFiltro()">
+          <option value="">Seleccionar una Editorial ...</option>
+          <option *ngFor="let editorial of editorialesDisponibles" [value]="editorial.nombre">{{ editorial.nombre }}</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Tipos:</span>
+        <select name="tipo" [(ngModel)]="filtroTipo" (ngModelChange)="aplicarFiltro()">
+          <option value="">Seleccionar un Tipo ...</option>
+          <option *ngFor="let tipo of tiposDisponibles" [value]="tipo.nombre">{{ tipo.nombre }}</option>
+        </select>
+      </label>
+    </form>
+  </fieldset>
+
+  <p *ngIf="errorGeneral" class="message error-message" role="alert">{{ errorGeneral }}</p>
+  <p *ngIf="cargando" class="message" role="status">Cargando ejemplares...</p>
+
+  <fieldset class="results-panel" aria-live="polite">
+    <legend>Resultados de búsqueda:</legend>
+    <p class="result-count">[{{ resultados.length }} cantidades encontradas]</p>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" class="number-column">#</th>
+            <th scope="col">EJEMPLARES ENCONTRADOS</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let resultado of resultadosPagina; let indice = index">
+            <td class="result-number">{{ (pagina - 1) * porPagina + indice + 1 }}</td>
+            <td class="result-description">
+              <button type="button" class="result-link" (click)="visualizar(resultado)">
+                {{ resultado.titulo }}
+              </button>
+              <span class="result-details">
+                {{ resultado.autor }} · {{ resultado.editorial }} · {{ resultado.fecha }} ·
+                {{ resultado.area }} · {{ resultado.tipo }}
+              </span>
+            </td>
+          </tr>
+          <tr *ngIf="!cargando && !errorGeneral && !resultadosPagina.length">
+            <td class="empty-state" colspan="2">No hay ejemplares que coincidan con los criterios de búsqueda.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <nav class="pagination" aria-label="Paginación de resultados">
+      <button type="button" aria-label="Primera página" [disabled]="pagina === 1" (click)="cambiarPagina(1)">&lt;&lt;</button>
+      <button type="button" aria-label="Página anterior" [disabled]="pagina === 1" (click)="cambiarPagina(pagina - 1)">&lt;</button>
+      <button
+        *ngFor="let numero of paginas"
+        type="button"
+        [class.current-page]="pagina === numero"
+        [attr.aria-current]="pagina === numero ? 'page' : null"
+        (click)="cambiarPagina(numero)">
+        {{ numero }}
+      </button>
+      <button type="button" aria-label="Página siguiente" [disabled]="pagina === totalPaginas" (click)="cambiarPagina(pagina + 1)">&gt;</button>
+      <button type="button" aria-label="Última página" [disabled]="pagina === totalPaginas" (click)="cambiarPagina(totalPaginas)">&gt;&gt;</button>
+    </nav>
+  </fieldset>
+
+  <fieldset *ngIf="textoSeleccionado as seleccionado" id="vista-ejemplar" class="viewer-panel">
+    <legend>Vista Ejemplar:</legend>
+    <header class="viewer-header">
+      <div>
+        <h2>{{ seleccionado.titulo }}</h2>
+        <p>{{ seleccionado.autor }} · {{ seleccionado.editorial }} · {{ seleccionado.fecha }} · {{ seleccionado.area }} · {{ seleccionado.tipo }}</p>
+      </div>
+      <button type="button" class="close-viewer" (click)="cerrarVisor()">Cerrar</button>
+    </header>
+
+    <div class="viewer-frame" *ngIf="seleccionado.esDigital; else printedBook">
+      <iframe
+        *ngIf="urlPdfSeleccionado; else pdfUnavailable"
+        [src]="urlPdfSeleccionado"
+        [title]="'Archivo PDF de ' + seleccionado.titulo">
+      </iframe>
+      <ng-template #pdfUnavailable>
+        <p class="pdf-message" role="alert">{{ errorPdf }}</p>
+      </ng-template>
+    </div>
+
+    <ng-template #printedBook>
+      <div class="viewer-frame printed-book">
+        <h3>{{ seleccionado.titulo }}</h3>
+      </div>
+    </ng-template>
+  </fieldset>
+</section>

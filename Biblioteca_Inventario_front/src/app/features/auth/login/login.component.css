@@ -1,0 +1,356 @@
+:host {
+  display: block;
+}
+
+.profile-login {
+  color: #203b3d;
+  margin: 0;
+}
+
+.profile-header {
+  align-items: center;
+  display: grid;
+  gap: 22px;
+  grid-template-columns: 104px minmax(0, 1fr);
+  min-height: 148px;
+  padding: 4px 8px 22px;
+}
+
+.profile-photo {
+  align-items: center;
+  background: #e5efeb;
+  border: 1px solid #c3d3cd;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  height: 104px;
+  justify-content: flex-end;
+  overflow: hidden;
+  position: relative;
+  width: 104px;
+}
+
+.profile-photo > i {
+  color: #24585a;
+  font-size: 4.6rem;
+  line-height: 1;
+  margin-bottom: 20px;
+}
+
+.profile-photo img {
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.change-photo {
+  align-items: center;
+  background: #24585a;
+  border: 0;
+  bottom: 0;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  font-size: 0.78rem;
+  font-weight: 700;
+  height: 30px;
+  justify-content: center;
+  left: 0;
+  padding: 0;
+  position: absolute;
+  width: 100%;
+}
+
+.change-photo:hover {
+  background: #1c494b;
+}
+
+.account-fields {
+  display: grid;
+  gap: 7px;
+}
+
+.account-fields label {
+  color: #172b4d;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.account-fields input {
+  border: 0;
+  border-bottom: 1px solid #91b3a8;
+  color: #203b3d;
+  font-size: 1.1rem;
+  font-weight: 600;
+  outline: 0;
+  padding: 5px 0;
+  width: 100%;
+}
+
+.account-fields input:focus {
+  border-bottom-color: #24585a;
+  box-shadow: 0 1px 0 #24585a;
+}
+
+.password-label {
+  margin-top: 8px;
+}
+
+.alert-error {
+  color: #b42318;
+  font-size: 0.82rem;
+  margin: 0 12px 14px;
+}
+
+.profile-footer {
+  border-top: 1px solid #d3ded8;
+  display: flex;
+  justify-content: center;
+  padding: 18px 12px 0;
+}
+
+.profile-footer button {
+  background: #24585a;
+  border: 1px solid #1c494b;
+  border-radius: 6px;
+  color: #fff;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 700;
+  min-width: 164px;
+  padding: 11px 24px;
+}
+
+.profile-footer button:hover {
+  background: #1c494b;
+}
+
+.system-login {
+  background: #fff;
+  border: 1px solid #c3d3cd;
+  border-radius: 10px;
+  box-shadow: 0 18px 50px rgb(23 51 47 / 18%);
+  color: #203b3d;
+  overflow: hidden;
+}
+
+.system-login h2 {
+  background: #24585a;
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0;
+  padding: 18px 22px;
+}
+
+.system-login-fields {
+  align-items: center;
+  display: grid;
+  gap: 16px 18px;
+  grid-template-columns: 100px minmax(0, 1fr);
+  padding: 28px 28px 24px;
+}
+
+.system-login-fields label {
+  color: #203b3d;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+.system-login-fields input {
+  background: #f8faf8;
+  border: 1px solid #c3d3cd;
+  border-radius: 5px;
+  font-size: 1rem;
+  min-width: 0;
+  padding: 9px 10px;
+}
+
+.system-login-fields input:focus,
+.photo-file-picker input[type='text']:focus {
+  border-color: #498475;
+  box-shadow: 0 0 0 3px rgb(73 132 117 / 16%);
+  outline: 0;
+}
+
+.system-login .alert-error {
+  margin: 0 28px 14px;
+}
+
+.system-login-actions {
+  border-top: 1px solid #d3ded8;
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  padding: 20px;
+}
+
+.system-login-actions button,
+.photo-modal-actions button {
+  background: #24585a;
+  border: 1px solid #1c494b;
+  border-radius: 6px;
+  color: #fff;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 700;
+  min-width: 128px;
+  padding: 8px 18px;
+}
+
+.system-login-actions button:hover:not(:disabled),
+.photo-modal-actions button:hover:not(:disabled) {
+  background: #1c494b;
+}
+
+.system-login-actions button[type='button'],
+.photo-modal-actions .photo-cancel {
+  background: #e5efeb;
+  border-color: #c3d3cd;
+  color: #203b3d;
+}
+
+.system-login-actions button[type='button']:hover:not(:disabled),
+.photo-modal-actions .photo-cancel:hover:not(:disabled) {
+  background: #d6e5df;
+}
+
+.photo-modal-backdrop {
+  align-items: center;
+  background: rgb(28 73 75 / 48%);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 1rem;
+  position: fixed;
+  z-index: 30;
+}
+
+.photo-modal {
+  background: #fff;
+  border: 1px solid #c3d3cd;
+  border-radius: 10px;
+  box-shadow: 0 18px 50px rgb(23 51 47 / 20%);
+  width: min(100%, 420px);
+}
+
+.photo-modal-header {
+  align-items: center;
+  background: #e5efeb;
+  border-bottom: 1px solid #c3d3cd;
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 18px;
+}
+
+.photo-modal-header h2 {
+  color: #203b3d;
+  font-size: 1rem;
+  margin: 0;
+}
+
+.photo-modal-close {
+  background: transparent;
+  border: 0;
+  color: #24585a;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.photo-modal-content {
+  align-items: center;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 78px minmax(0, 1fr);
+  padding: 24px 20px;
+}
+
+.photo-file-picker {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.photo-file-picker input[type='text'] {
+  background: #f8faf8;
+  border: 1px solid #c3d3cd;
+  border-radius: 5px;
+  min-width: 0;
+  padding: 7px;
+  width: 100%;
+}
+
+.photo-file-picker button {
+  background: #e5efeb;
+  border: 1px solid #c3d3cd;
+  border-radius: 5px;
+  color: #203b3d;
+  cursor: pointer;
+  font-weight: 700;
+  min-width: 0;
+  padding: 6px 14px;
+}
+
+.photo-modal-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  padding: 0 20px 22px;
+}
+
+.profile-footer button:disabled,
+.system-login-actions button:disabled,
+.photo-modal-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (max-width: 520px) {
+  .profile-header {
+    gap: 14px;
+    grid-template-columns: 84px minmax(0, 1fr);
+    min-height: 124px;
+    padding: 0 0 18px;
+  }
+
+  .profile-photo {
+    height: 84px;
+    width: 84px;
+  }
+
+  .profile-photo > i {
+    font-size: 3.8rem;
+  }
+
+  .system-login-fields {
+    align-items: stretch;
+    gap: 8px;
+    grid-template-columns: 1fr;
+    padding: 22px 20px;
+  }
+
+  .system-login-fields label {
+    text-align: left;
+  }
+
+  .system-login-fields label:not(:first-child) {
+    margin-top: 6px;
+  }
+
+  .system-login-actions {
+    gap: 10px;
+    padding: 16px;
+  }
+
+  .system-login-actions button {
+    min-width: 0;
+    width: 50%;
+    padding-inline: 12px;
+  }
+
+  .photo-modal-content {
+    align-items: stretch;
+    grid-template-columns: 1fr;
+  }
+}

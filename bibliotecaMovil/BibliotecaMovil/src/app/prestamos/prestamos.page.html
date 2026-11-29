@@ -1,0 +1,85 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="end">
+      <ion-button
+        class="menu-trigger"
+        fill="clear"
+        aria-label="Abrir opciones"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="menuAbierto()"
+        aria-controls="prestamos-menu"
+        (click)="menuAbierto.update((abierto) => !abierto)"
+      >
+        <span class="menu-dots" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </span>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+  @if (menuAbierto()) {
+  <div id="prestamos-menu" class="logout-menu" role="menu">
+    <button type="button" role="menuitem" (click)="cerrarSesion()">Cerrar sesión</button>
+  </div>
+  }
+</ion-header>
+
+<ion-content [fullscreen]="true" class="prestamos-content">
+  <main class="prestamos-shell">
+    <img src="assets/logo-biblioteca.svg" alt="Logo de Biblioteca Móvil" />
+
+    <section aria-label="Mis préstamos">
+      <p class="prestamos-title">Mis préstamos</p>
+
+      @if (advertenciaMensaje() && !cargando() && !errorMensaje()) {
+      <p role="status">{{ advertenciaMensaje() }}</p>
+      } @if (cargando()) {
+      <p role="status">Cargando préstamos...</p>
+      } @else if (errorMensaje()) {
+      <p role="alert">{{ errorMensaje() }}</p>
+      <ion-button type="button" (click)="cargarPrestamos()">Reintentar</ion-button>
+      } @else if (!prestamos().length) {
+      <p>No hay préstamos registrados.</p>
+      } @else {
+      <ul class="prestamos-list">
+        @for (prestamo of prestamos(); track prestamo.codip) {
+        <li class="prestamo-card">
+          <div>
+            <strong>Préstamo #{{ prestamo.codip }}</strong>
+            <span> — {{ prestamo.estado === 1 ? 'Activo' : 'Inactivo' }}</span>
+          </div>
+
+          <p><strong>Usuario / Persona:</strong> {{ prestamo.estudiante }}</p>
+          @if (prestamo.login) {
+          <p><strong>Login:</strong> {{ prestamo.login }}</p>
+          } @if (prestamo.ci !== null) {
+          <p><strong>CI:</strong> {{ prestamo.ci }}</p>
+          } @if (prestamo.tipo) {
+          <p><strong>Tipo:</strong> {{ prestamo.tipo }}</p>
+          }
+          <p>
+            <strong>Fechas:</strong>
+            {{ prestamo.fechaInicio || prestamo.fecha || '—' }} @if (prestamo.fechaFin) { al {{ prestamo.fechaFin }} }
+          </p>
+
+          @if (prestamo.detalles.length) {
+          <div>
+            <strong>Ejemplares:</strong>
+            <ul>
+              @for (detalle of prestamo.detalles; track detalle.codinv) {
+              <li>
+                {{ detalle.titulo }} (Cód. {{ detalle.codinv }}) — {{ detalle.estado === 'devuelto' ? 'Devuelto' :
+                'Prestado' }}
+              </li>
+              }
+            </ul>
+          </div>
+          }
+        </li>
+        }
+      </ul>
+      }
+    </section>
+  </main>
+</ion-content>

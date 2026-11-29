@@ -1,0 +1,190 @@
+<section class="assignment-management" aria-labelledby="process-menu-title">
+  <h1 id="process-menu-title">Asignar Procesos a un Menú</h1>
+
+  @if (errorMessage) {
+    <div class="feedback feedback-error" role="alert">
+      <span>{{ errorMessage }}</span>
+      <button type="button" aria-label="Cerrar mensaje de error" (click)="closeError()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+  }
+
+  @if (successMessage) {
+    <div class="feedback feedback-success" role="status">
+      <span>{{ successMessage }}</span>
+      <button type="button" aria-label="Cerrar mensaje de éxito" (click)="closeSuccess()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+  }
+
+  <section class="assignment-panel" aria-label="Asignación de procesos a menú">
+    <div class="assignment-columns">
+      <section class="list-section" aria-labelledby="menu-list-title">
+        <h2 id="menu-list-title">Lista de Menús</h2>
+        <form class="list-filters" (submit)="applyMenuSearch($event)">
+          <label for="menu-filter">
+            <span>Filtro: <small>(presiona Enter)</small></span>
+            <input id="menu-filter" type="search" autocomplete="off" [value]="menuSearchInput" (input)="onMenuSearchInput($event)" />
+          </label>
+          <button class="visually-hidden" type="submit">Filtrar menús</button>
+        </form>
+
+        <div class="list-table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">#</th><th scope="col">LISTA DE MENÚS</th></tr>
+            </thead>
+            <tbody>
+              @if (loading) {
+                <tr><td class="empty-state" colspan="2">Cargando...</td></tr>
+              } @else {
+                @for (menu of visibleMenus; track menu.codm ?? $index; let index = $index) {
+                  <tr [class.selected-row]="selectedMenuId === menu.codm">
+                    <td>
+                      <input
+                        type="radio"
+                        name="selected-menu"
+                        [attr.aria-label]="'Seleccionar menú ' + menu.nombre"
+                        [checked]="selectedMenuId === menu.codm"
+                        [disabled]="savingProcessId !== null"
+                        (change)="selectMenu(menu)"
+                      />
+                    </td>
+                    <td class="item-name">{{ menu.nombre }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td class="empty-state" colspan="2">No hay menús que coincidan con el filtro.</td></tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="list-footer">
+          <span>{{ filteredMenus.length }} menús</span>
+          <nav class="pagination" aria-label="Paginación de menús">
+            <button type="button" aria-label="Primera página de menús" [disabled]="menuPage === 1" (click)="setMenuPage(1)">
+              <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+            </button>
+            <button type="button" aria-label="Página anterior de menús" [disabled]="menuPage === 1" (click)="setMenuPage(menuPage - 1)">
+              <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+            @for (pageNumber of menuPageNumbers; track pageNumber) {
+              <button
+                type="button"
+                [class.current-page]="menuPage === pageNumber"
+                [attr.aria-current]="menuPage === pageNumber ? 'page' : null"
+                [attr.aria-label]="'Página ' + pageNumber + ' de menús'"
+                (click)="setMenuPage(pageNumber)">
+                {{ pageNumber }}
+              </button>
+            }
+            <button type="button" aria-label="Página siguiente de menús" [disabled]="menuPage === menuTotalPages" (click)="setMenuPage(menuPage + 1)">
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+            <button type="button" aria-label="Última página de menús" [disabled]="menuPage === menuTotalPages" (click)="setMenuPage(menuTotalPages)">
+              <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+            </button>
+          </nav>
+        </footer>
+      </section>
+
+      <section class="list-section" aria-labelledby="process-list-title">
+        <h2 id="process-list-title">Lista de Procesos</h2>
+        <form class="list-filters process-filters" (submit)="applyProcessSearch($event)">
+          <label for="process-filter">
+            <span>Filtro: <small>(presiona Enter)</small></span>
+            <input id="process-filter" type="search" autocomplete="off" [value]="processSearchInput" (input)="onProcessSearchInput($event)" />
+          </label>
+          <button class="visually-hidden" type="submit">Filtrar procesos</button>
+
+          <fieldset class="assignment-filter">
+            <legend class="visually-hidden">Filtrar procesos por asignación</legend>
+            <label>
+              <input type="radio" name="process-assignment" [checked]="processFilter === 'todos'" (change)="setProcessFilter('todos')" />
+              Todos
+            </label>
+            <label>
+              <input type="radio" name="process-assignment" [checked]="processFilter === 'asignados'" (change)="setProcessFilter('asignados')" />
+              Sí asignados
+            </label>
+            <label>
+              <input type="radio" name="process-assignment" [checked]="processFilter === 'no-asignados'" (change)="setProcessFilter('no-asignados')" />
+              No asignados
+            </label>
+          </fieldset>
+        </form>
+
+        <div class="list-table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">#</th><th scope="col">LISTA DE PROCESOS</th></tr>
+            </thead>
+            <tbody>
+              @if (loading) {
+                <tr><td class="empty-state" colspan="2">Cargando...</td></tr>
+              } @else {
+                @for (process of visibleProcesses; track trackProcess($index, process); let index = $index) {
+                  <tr>
+                    <td>
+                      <input
+                        type="checkbox"
+                        [attr.aria-label]="'Asignar proceso ' + getProcessName(process)"
+                        [checked]="isAssigned(process)"
+                        [disabled]="selectedMenuId === null || savingProcessId !== null || getProcessId(process) === null"
+                        (change)="toggleProcess(process, $event)"
+                      />
+                    </td>
+                    <td class="item-name">{{ getProcessName(process) }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td class="empty-state" colspan="2">
+                      {{ selectedMenuId === null && processFilter !== 'todos'
+                        ? 'Selecciona un menú para ver sus asignaciones.'
+                        : 'No hay procesos que coincidan con el filtro.' }}
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (selectedMenuId === null) {
+          <p class="selection-hint">Selecciona un menú para asignarle procesos.</p>
+        }
+
+        <footer class="list-footer">
+          <span>{{ filteredProcesses.length }} procesos</span>
+          <nav class="pagination" aria-label="Paginación de procesos">
+            <button type="button" aria-label="Primera página de procesos" [disabled]="processPage === 1" (click)="setProcessPage(1)">
+              <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+            </button>
+            <button type="button" aria-label="Página anterior de procesos" [disabled]="processPage === 1" (click)="setProcessPage(processPage - 1)">
+              <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+            @for (pageNumber of processPageNumbers; track pageNumber) {
+              <button
+                type="button"
+                [class.current-page]="processPage === pageNumber"
+                [attr.aria-current]="processPage === pageNumber ? 'page' : null"
+                [attr.aria-label]="'Página ' + pageNumber + ' de procesos'"
+                (click)="setProcessPage(pageNumber)">
+                {{ pageNumber }}
+              </button>
+            }
+            <button type="button" aria-label="Página siguiente de procesos" [disabled]="processPage === processTotalPages" (click)="setProcessPage(processPage + 1)">
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+            <button type="button" aria-label="Última página de procesos" [disabled]="processPage === processTotalPages" (click)="setProcessPage(processTotalPages)">
+              <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+            </button>
+          </nav>
+        </footer>
+      </section>
+    </div>
+  </section>
+</section>

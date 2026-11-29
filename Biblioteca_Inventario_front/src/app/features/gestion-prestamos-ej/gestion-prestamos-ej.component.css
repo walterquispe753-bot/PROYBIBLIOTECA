@@ -1,0 +1,512 @@
+:host {
+  color: #173b48;
+  display: block;
+}
+
+.loans-page {
+  min-height: 70vh;
+}
+
+.loans-panel {
+  background: #f1f1ef;
+  border: 1px solid #bdbbb2;
+  margin: 0;
+  min-width: 0;
+  padding: 12px;
+  width: 100%;
+}
+
+.loans-panel legend {
+  color: #173b48;
+  float: none;
+  font-size: 0.9rem;
+  margin: 0;
+  padding: 0 6px;
+  width: auto;
+}
+
+.loans-toolbar {
+  align-items: end;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 4px 2% 12px;
+}
+
+.loan-filters {
+  align-items: end;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.filter-field {
+  display: grid;
+  font-size: 0.78rem;
+  gap: 4px;
+}
+
+.filter-field input {
+  background: #fff;
+  border: 1px solid #c4cbd1;
+  border-radius: 3px;
+  height: 30px;
+  min-width: 120px;
+}
+
+.student-filter input {
+  min-width: 155px;
+}
+
+.status-filter {
+  align-items: center;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 4px;
+  padding: 0;
+}
+
+.status-filter label {
+  align-items: center;
+  display: inline-flex;
+  font-size: 0.8rem;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.status-filter input,
+.loans-table input[type='radio'] {
+  accent-color: #356d68;
+}
+
+.add-loan {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: #173b48;
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 112px;
+  flex-direction: column;
+  font-size: 0.75rem;
+  gap: 2px;
+}
+
+.add-loan i {
+  color: #62a844;
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.table-scroll {
+  background: #fff;
+  border: 1px solid #aeb5ba;
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  min-width: 760px;
+  text-align: center;
+  width: 100%;
+}
+
+th,
+td {
+  border-bottom: 1px solid #d5dce0;
+  padding: 7px;
+}
+
+th {
+  background: #f4f6f7;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.loans-table tbody tr:not(:has(.empty-state)) {
+  cursor: pointer;
+}
+
+.selected-row {
+  background: #eaf3f0;
+}
+
+.student-name,
+.detail-title {
+  text-align: left;
+}
+
+.empty-state {
+  color: #5c6870;
+  height: 52px;
+  text-align: center;
+}
+
+.loan-active {
+  color: #27833b;
+}
+
+.loan-inactive {
+  color: #b42318;
+}
+
+.icon-action {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 3px;
+  color: #315f9c;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 1.05rem;
+  height: 30px;
+  justify-content: center;
+  width: 32px;
+}
+
+.icon-action:hover {
+  background: #e3ebf0;
+}
+
+.delete-action {
+  color: #b42318;
+}
+
+.table-footer {
+  align-items: center;
+  color: #5c6870;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 8px 0 16px;
+}
+
+.pagination {
+  align-items: center;
+  display: flex;
+  gap: 3px;
+  justify-content: center;
+}
+
+.pagination button {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 3px;
+  color: #273d4c;
+  display: inline-flex;
+  height: 28px;
+  justify-content: center;
+  min-width: 28px;
+}
+
+.pagination button:hover:not(:disabled) {
+  background: #e3ebf0;
+  cursor: pointer;
+}
+
+.pagination button.current-page {
+  background: #dce9ec;
+  font-weight: 600;
+}
+
+.pagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.loan-detail {
+  margin: 10px auto 0;
+  max-width: 520px;
+}
+
+.loan-detail h2 {
+  color: #173b48;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  margin: 0 0 8px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.loan-detail table {
+  min-width: 360px;
+}
+
+.item-loaned {
+  color: #b87932;
+}
+
+.item-returned {
+  color: #27833b;
+}
+
+.loan-modal-overlay {
+  align-items: center;
+  background: rgb(12 30 18 / 45%);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 18px;
+  position: fixed;
+  z-index: 1500;
+}
+
+.loan-modal {
+  background: #f1f1ef;
+  border: 1px solid #29302e;
+  border-radius: 24px;
+  box-shadow: 0 18px 48px rgb(24 49 48 / 24%);
+  max-height: 95vh;
+  max-width: 500px;
+  overflow: auto;
+  width: 100%;
+}
+
+.loan-confirm-dialog {
+  background: #f1f1ef;
+  border: 1px solid #29302e;
+  border-radius: 18px;
+  box-shadow: 0 18px 48px rgb(24 49 48 / 24%);
+  max-width: 420px;
+  padding: 22px;
+  width: 100%;
+}
+
+.loan-confirm-dialog h2 {
+  color: #203b3d;
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+.loan-confirm-dialog p {
+  color: #3c5855;
+  margin: 12px 0 0;
+}
+
+.loan-modal-header {
+  align-items: center;
+  border-bottom: 1px solid #aeb5ba;
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 18px;
+}
+
+.loan-modal-header h2 {
+  color: #203b3d;
+  font-size: 1rem;
+  margin: 0;
+}
+
+.loan-modal-header button {
+  background: transparent;
+  border: 0;
+  color: #49645e;
+  cursor: pointer;
+}
+
+.loan-modal form {
+  padding: 14px 28px 20px;
+}
+
+.new-loan-fields {
+  display: grid;
+  gap: 8px;
+}
+
+.new-loan-field {
+  align-items: center;
+  display: grid;
+  font-size: 0.86rem;
+  gap: 10px;
+  grid-template-columns: 120px minmax(0, 1fr);
+}
+
+.new-loan-field input,
+.new-loan-field select,
+.loan-items-editor select {
+  background: #fff;
+  border: 1px solid #b7c8c2;
+  border-radius: 4px;
+  min-height: 32px;
+  min-width: 0;
+  padding: 4px 7px;
+}
+
+.loan-type-field {
+  align-items: center;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+}
+
+.loan-type-field legend {
+  float: none;
+  font-size: 0.86rem;
+  margin: 0;
+  padding: 0;
+  width: 120px;
+}
+
+.loan-type-field label {
+  align-items: center;
+  display: inline-flex;
+  font-size: 0.86rem;
+  gap: 4px;
+}
+
+.loan-type-field input {
+  accent-color: #356d68;
+}
+
+.student-select-field {
+  margin-top: 2px;
+}
+
+.student-load-error {
+  color: #b42318;
+  font-size: 0.8rem;
+  grid-column: 2;
+  margin: -4px 0 0;
+}
+
+.loan-items-editor {
+  margin-top: 12px;
+}
+
+.loan-items-editor h3 {
+  color: #173b48;
+  font-size: 0.82rem;
+  font-weight: 500;
+  margin: 0 0 4px;
+}
+
+.loan-items-editor table {
+  min-width: 360px;
+}
+
+.loan-items-editor th,
+.loan-items-editor td {
+  padding: 4px;
+}
+
+.loan-items-editor select {
+  width: 100%;
+}
+
+.item-add-action,
+.item-remove-action {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font-size: 1.45rem;
+  line-height: 1;
+  padding: 0;
+}
+
+.item-add-action {
+  color: #3184d4;
+}
+
+.item-remove-action {
+  color: #d34b4b;
+}
+
+.loan-form-error {
+  color: #b42318;
+  font-size: 0.85rem;
+  margin: 10px 0 0;
+}
+
+.loan-modal-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.loan-modal-actions button {
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+  font: inherit;
+  min-width: 104px;
+  padding: 9px 16px;
+}
+
+.loan-save-action {
+  background: #356d68;
+  color: #fff;
+}
+
+.loan-cancel-action {
+  background: #e4e9e6;
+  color: #344b49;
+}
+
+@media (max-width: 900px) {
+  .loans-toolbar {
+    align-items: flex-start;
+  }
+
+  .loan-filters {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .filter-field input {
+    max-width: 260px;
+    width: 100%;
+  }
+
+  .status-filter {
+    margin: 4px 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .loans-toolbar {
+    flex-direction: column-reverse;
+  }
+
+  .add-loan {
+    align-self: flex-end;
+  }
+
+  .table-footer {
+    justify-content: center;
+  }
+
+  .loan-modal form {
+    padding: 14px;
+  }
+
+  .new-loan-field {
+    align-items: stretch;
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .student-load-error {
+    grid-column: 1;
+  }
+
+  .loan-type-field {
+    align-items: flex-start;
+  }
+
+  .loan-type-field legend {
+    width: 100%;
+  }
+}

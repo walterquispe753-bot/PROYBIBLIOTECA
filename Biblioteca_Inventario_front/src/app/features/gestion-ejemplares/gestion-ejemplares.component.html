@@ -1,0 +1,187 @@
+<section class="inventory-page" aria-labelledby="inventory-title">
+  <h1 id="inventory-title" class="visually-hidden">Gestión de Ejemplares</h1>
+  <fieldset class="inventory-panel">
+    <legend>Gestión Ejemplares:</legend>
+
+    <p *ngIf="errorGeneral" class="error-banner" role="alert">{{ errorGeneral }}</p>
+
+    <form class="filters" (submit)="$event.preventDefault(); aplicarFiltro()">
+      <label class="filter-field search-field">
+        <span>Filtro:</span>
+        <input type="search" name="busqueda" autocomplete="off" [(ngModel)]="busqueda" (ngModelChange)="aplicarFiltro()" />
+      </label>
+
+      <label class="filter-field">
+        <span>Editorial:</span>
+        <select name="editorial" [(ngModel)]="filtroEditorial" (ngModelChange)="aplicarFiltro()">
+          <option value="">Todos</option>
+          <option *ngFor="let editorial of editorialesDisponibles" [value]="editorial">{{ editorial }}</option>
+        </select>
+      </label>
+
+      <label class="filter-field">
+        <span>Áreas:</span>
+        <select name="area" [(ngModel)]="filtroArea" (ngModelChange)="aplicarFiltro()">
+          <option value="">Todos</option>
+          <option *ngFor="let area of areasDisponibles" [value]="area">{{ area }}</option>
+        </select>
+      </label>
+
+      <label class="filter-field">
+        <span>Tipos:</span>
+        <select name="tipo" [(ngModel)]="filtroTipo" (ngModelChange)="aplicarFiltro()">
+          <option value="">Todos</option>
+          <option *ngFor="let tipo of tiposDisponibles" [value]="tipo">{{ tipo }}</option>
+        </select>
+      </label>
+
+      <fieldset class="status-filter">
+        <legend class="visually-hidden">Filtrar textos por estado</legend>
+        <label><input type="radio" name="estado-textos" value="activos" [(ngModel)]="filtroTextos" (change)="aplicarFiltro()" /> Activos</label>
+        <label><input type="radio" name="estado-textos" value="bajas" [(ngModel)]="filtroTextos" (change)="aplicarFiltro()" /> Bajas</label>
+        <label><input type="radio" name="estado-textos" value="todos" [(ngModel)]="filtroTextos" (change)="aplicarFiltro()" /> Todos</label>
+      </fieldset>
+    </form>
+
+    <div class="table-scroll catalog-table">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">#</th>
+            <th scope="col">Título</th>
+            <th scope="col">Área</th>
+            <th scope="col">Editorial</th>
+            <th scope="col">Tipos</th>
+            <th scope="col">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let texto of textosPagina" (click)="seleccionarTexto(texto)" [class.selected-row]="textoSeleccionado === texto.codt">
+            <td><input type="radio" name="textoSeleccionado" [checked]="textoSeleccionado === texto.codt" (click)="$event.stopPropagation()" (change)="seleccionarTexto(texto)" [attr.aria-label]="'Seleccionar ' + texto.titulo" /></td>
+            <td class="text-title">{{ texto.titulo }}</td>
+            <td>{{ texto.area || '—' }}</td>
+            <td>{{ texto.editorial || '—' }}</td>
+            <td>{{ texto.tipo || '—' }}</td>
+            <td><span class="status-dot" [class.status-dot-active]="texto.estado !== 0" [class.status-dot-inactive]="texto.estado === 0" [attr.aria-label]="texto.estado === 0 ? 'Texto dado de baja' : 'Texto activo'" role="img"></span></td>
+          </tr>
+          <tr *ngIf="!textosPagina.length">
+            <td class="empty-state" colspan="6">No hay textos que coincidan con los filtros.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <nav class="pagination catalog-pagination" aria-label="Paginación de textos">
+      <button type="button" aria-label="Primera página" [disabled]="paginaTextos === 1" (click)="paginaTextos = 1"><i class="bi bi-chevron-double-left" aria-hidden="true"></i></button>
+      <button type="button" aria-label="Página anterior" [disabled]="paginaTextos === 1" (click)="paginaTextos = paginaTextos - 1"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+      <span>{{ paginaTextos }}</span>
+      <button type="button" aria-label="Página siguiente" [disabled]="paginaTextos === totalPaginasTextos" (click)="paginaTextos = paginaTextos + 1"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      <button type="button" aria-label="Última página" [disabled]="paginaTextos === totalPaginasTextos" (click)="paginaTextos = totalPaginasTextos"><i class="bi bi-chevron-double-right" aria-hidden="true"></i></button>
+    </nav>
+
+    <section class="specimens-section" aria-labelledby="specimens-title">
+      <h2 id="specimens-title">.:: DETALLE DE EJEMPLARES ::.</h2>
+      <header class="specimens-header">
+        <fieldset class="status-filter specimen-filter">
+          <legend class="visually-hidden">Filtrar ejemplares por estado</legend>
+          <label><input type="radio" name="estado-ejemplares" value="activos" [(ngModel)]="filtroEjemplares" (change)="paginaEjemplares = 1" /> Activos</label>
+          <label><input type="radio" name="estado-ejemplares" value="bajas" [(ngModel)]="filtroEjemplares" (change)="paginaEjemplares = 1" /> Bajas</label>
+        </fieldset>
+        <button class="add-specimen" type="button" [disabled]="!textoSeleccionado" (click)="nueva()">
+          <i class="bi bi-plus-square-fill" aria-hidden="true"></i>
+          <span>Nuevo ejemplar</span>
+        </button>
+      </header>
+
+      <div class="table-scroll specimen-table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">CodInv.</th>
+              <th scope="col">Disponible</th>
+              <th scope="col">Estado</th>
+              <th scope="col" aria-label="Modificar">Modificar</th>
+              <th scope="col" aria-label="Dar de baja">Dar de baja</th>
+              <th scope="col" aria-label="Habilitar">Habilitar</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let registro of ejemplaresPagina">
+              <td>{{ registro['codinv'] }}</td>
+              <td>{{ esDisponible(registro) ? 'Sí' : 'No' }}</td>
+              <td><span class="status-dot" [class.status-dot-active]="registro['estado'] !== 0" [class.status-dot-inactive]="registro['estado'] === 0" [attr.aria-label]="registro['estado'] === 0 ? 'Ejemplar dado de baja' : 'Ejemplar activo'" role="img"></span></td>
+              <td><button class="icon-action" type="button" aria-label="Modificar ejemplar" title="Modificar" (click)="editar(registro)"><i class="bi bi-pencil" aria-hidden="true"></i></button></td>
+              <td><button class="icon-action delete-action" type="button" aria-label="Dar de baja ejemplar" title="Dar de baja" [disabled]="registro['estado'] === 0 || procesandoEstado" (click)="pedirCambio('baja', registro)"><i class="bi bi-x-lg" aria-hidden="true"></i></button></td>
+              <td><button class="icon-action enable-action" type="button" aria-label="Habilitar ejemplar" title="Habilitar" [disabled]="registro['estado'] !== 0 || procesandoEstado" (click)="pedirCambio('habilitar', registro)"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button></td>
+            </tr>
+            <tr *ngIf="!ejemplaresPagina.length">
+              <td class="empty-state" colspan="6">{{ textoSeleccionado === null ? 'Selecciona un texto para ver sus ejemplares.' : 'No hay ejemplares para este texto y estado.' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <nav class="pagination specimen-pagination" aria-label="Paginación de ejemplares">
+        <button type="button" aria-label="Primera página" [disabled]="paginaEjemplares === 1" (click)="paginaEjemplares = 1"><i class="bi bi-chevron-double-left" aria-hidden="true"></i></button>
+        <button type="button" aria-label="Página anterior" [disabled]="paginaEjemplares === 1" (click)="paginaEjemplares = paginaEjemplares - 1"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <span>{{ paginaEjemplares }}</span>
+        <button type="button" aria-label="Página siguiente" [disabled]="paginaEjemplares === totalPaginasEjemplares" (click)="paginaEjemplares = paginaEjemplares + 1"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        <button type="button" aria-label="Última página" [disabled]="paginaEjemplares === totalPaginasEjemplares" (click)="paginaEjemplares = totalPaginasEjemplares"><i class="bi bi-chevron-double-right" aria-hidden="true"></i></button>
+      </nav>
+    </section>
+  </fieldset>
+</section>
+
+<!-- Ventanas B-11.1 (Adicionar Nuevo Ejemplar) y B-11.2 (Modificar Datos del Ejemplar) -->
+<div *ngIf="modalAbierto" class="overlay" role="presentation" (click)="cerrar()">
+  <section class="dialog" [class.new-specimen-dialog]="!editando" [class.edit-specimen-dialog]="!!editando" role="dialog" aria-modal="true" aria-labelledby="specimen-editor-title" (click)="$event.stopPropagation()">
+    <header class="dialog-header">
+      <h2 id="specimen-editor-title">{{ editando ? 'Modificar Datos del Ejemplar..' : 'Adicionar Nuevo Ejemplar..' }}</h2>
+      <button type="button" aria-label="Cerrar formulario" [disabled]="guardando" (click)="cerrar()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </header>
+    <form #formRegistro="ngForm" (ngSubmit)="guardar()">
+      <p *ngIf="errorFormulario" class="error-banner" role="alert">{{ errorFormulario }}</p>
+
+      <div *ngIf="!editando" class="new-specimen-form">
+        <label class="field">
+          <span>Nro. Inventario:</span>
+          <input name="codinv" type="number" min="1" [(ngModel)]="formulario['codinv']" required />
+        </label>
+      </div>
+
+      <div *ngIf="editando" class="edit-specimen-form">
+        <label class="field">
+          <span>Dato Anterior:</span>
+          <input name="codinvAnterior" type="number" [value]="codinvAnterior" readonly />
+        </label>
+        <label class="field">
+          <span>Nro. Inventario Nuevo:</span>
+          <input name="codinv" type="number" min="1" [(ngModel)]="formulario['codinv']" />
+        </label>
+      </div>
+      <footer class="dialog-actions">
+        <button type="button" class="cancel-action" [disabled]="guardando" (click)="cerrar()">Cancelar</button>
+        <button type="submit" class="save-action" [disabled]="guardando || (!editando && formRegistro.invalid)">
+          {{ guardando ? 'Guardando...' : (editando ? 'Modificar' : 'Guardar') }}
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>
+
+<!-- Ventanas B-5 / B-11.3 / B-11.4: Confirmación de operación -->
+<div *ngIf="confirmacion" class="overlay" role="presentation" (click)="!procesandoEstado && !guardando && (confirmacion = null)">
+  <section class="dialog confirmation-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" (click)="$event.stopPropagation()">
+    <h2 id="confirm-title">Confirmar operación</h2>
+    <p *ngIf="confirmacion.tipo === 'guardar'">¿Seguro que deseas registrar este ejemplar?</p>
+    <p *ngIf="confirmacion.tipo === 'modificar'">¿Seguro que deseas modificar los datos de este ejemplar?</p>
+    <p *ngIf="confirmacion.tipo === 'baja'">¿Seguro que deseas eliminar el Ejemplar?</p>
+    <p *ngIf="confirmacion.tipo === 'habilitar'">¿Seguro que deseas habilitar el Ejemplar?</p>
+    <footer class="dialog-actions">
+      <button class="cancel-action" type="button" [disabled]="procesandoEstado || guardando" (click)="confirmacion = null">Cancelar</button>
+      <button class="save-action" type="button" [disabled]="procesandoEstado || guardando" (click)="confirmarCambio()">
+        {{ (procesandoEstado || guardando) ? 'Procesando...' : 'Aceptar' }}
+      </button>
+    </footer>
+  </section>
+</div>

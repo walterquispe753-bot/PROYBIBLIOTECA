@@ -1,0 +1,220 @@
+<section class="menu-management" aria-labelledby="menus-title">
+  <h1 id="menus-title">Gestión de Menús</h1>
+
+  @if (errorMessage) {
+    <div class="feedback feedback-error" role="alert">
+      <span>{{ errorMessage }}</span>
+      <button type="button" aria-label="Cerrar mensaje de error" (click)="closeError()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+  }
+
+  @if (successMessage) {
+    <div class="feedback feedback-success" role="status">
+      <span>{{ successMessage }}</span>
+      <button type="button" aria-label="Cerrar mensaje de éxito" (click)="closeSuccess()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+  }
+
+  <section class="menus-panel" aria-labelledby="menus-panel-title">
+    <header class="panel-header">
+      <h2 id="menus-panel-title">Gestión Menús</h2>
+      <button class="add-menu" type="button" (click)="openNewMenu()">
+        <i class="bi bi-plus-square-fill" aria-hidden="true"></i>
+        <span>Nuevo Menú</span>
+      </button>
+    </header>
+
+    <form class="filters" (submit)="applySearch($event)">
+      <label class="search-filter" for="menu-search">
+        <span>Filtro: <small>(presiona Enter)</small></span>
+        <input
+          id="menu-search"
+          type="search"
+          autocomplete="off"
+          [value]="searchInput"
+          (input)="onSearchInput($event)"
+        />
+      </label>
+
+      <button class="visually-hidden" type="submit">Filtrar menús</button>
+
+      <fieldset class="status-filter">
+        <legend class="visually-hidden">Filtrar menús por estado</legend>
+        <label>
+          <input type="radio" name="menu-status" [checked]="statusFilter === 'activos'" (change)="setStatusFilter('activos')" />
+          Activos
+        </label>
+        <label>
+          <input type="radio" name="menu-status" [checked]="statusFilter === 'bajas'" (change)="setStatusFilter('bajas')" />
+          Bajas
+        </label>
+        <label>
+          <input type="radio" name="menu-status" [checked]="statusFilter === 'todos'" (change)="setStatusFilter('todos')" />
+          Todos
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Nombre del Menú</th>
+            <th scope="col">Estado</th>
+            <th scope="col" aria-label="Modificar">M</th>
+            <th scope="col" aria-label="Dar de baja">B</th>
+            <th scope="col" aria-label="Habilitar">H</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading) {
+            <tr><td class="empty-state" colspan="5">Cargando menús...</td></tr>
+          } @else {
+            @for (menu of visibleMenus; track menu.codm ?? $index) {
+              <tr>
+                <td class="menu-name">{{ menu.nombre }}</td>
+                <td>
+                  <span
+                    class="status-icon"
+                    [class.status-active]="menu.estado === undefined || +menu.estado === 1"
+                    [class.status-inactive]="menu.estado !== undefined && +menu.estado !== 1"
+                    [attr.aria-label]="menu.estado === undefined || +menu.estado === 1 ? 'Menú activo' : 'Menú dado de baja'"
+                    [title]="menu.estado === undefined || +menu.estado === 1 ? 'Activo' : 'Dado de baja'"
+                    role="img">
+                    <i [class]="menu.estado === undefined || +menu.estado === 1 ? 'bi bi-hand-thumbs-up-fill' : 'bi bi-hand-thumbs-down-fill'" aria-hidden="true"></i>
+                  </span>
+                </td>
+                <td>
+                  <button class="icon-action" type="button" aria-label="Modificar menú" title="Modificar" (click)="editMenu(menu)">
+                    <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                  </button>
+                </td>
+                <td>
+                  <button
+                    class="icon-action delete-action"
+                    type="button"
+                    aria-label="Dar de baja menú"
+                    title="Dar de baja"
+                    [disabled]="menu.estado !== undefined && +menu.estado !== 1"
+                    (click)="requestMenuAction(menu, 'delete')">
+                    <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+                  </button>
+                </td>
+                <td>
+                  <button
+                    class="icon-action enable-action"
+                    type="button"
+                    aria-label="Habilitar menú"
+                    title="Habilitar"
+                    [disabled]="menu.estado === undefined || +menu.estado === 1"
+                    (click)="requestMenuAction(menu, 'enable')">
+                    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td class="empty-state" colspan="5">No hay menús que coincidan con los filtros.</td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="table-footer">
+      <span>Mostrando {{ firstItem }}-{{ lastItem }} de {{ filteredMenus.length }}</span>
+      <nav class="pagination" aria-label="Paginación de menús">
+        <button type="button" aria-label="Primera página" [disabled]="page === 1" (click)="setPage(1)">
+          <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+        </button>
+        <button type="button" aria-label="Página anterior" [disabled]="page === 1" (click)="setPage(page - 1)">
+          <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </button>
+        @for (pageNumber of pageNumbers; track pageNumber) {
+          <button
+            type="button"
+            [class.current-page]="page === pageNumber"
+            [attr.aria-current]="page === pageNumber ? 'page' : null"
+            [attr.aria-label]="'Página ' + pageNumber"
+            (click)="setPage(pageNumber)">
+            {{ pageNumber }}
+          </button>
+        }
+        <button type="button" aria-label="Página siguiente" [disabled]="page === totalPages" (click)="setPage(page + 1)">
+          <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
+        <button type="button" aria-label="Última página" [disabled]="page === totalPages" (click)="setPage(totalPages)">
+          <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+        </button>
+      </nav>
+    </footer>
+  </section>
+</section>
+
+@if (editorOpen) {
+  <div class="modal-backdrop" role="presentation" (click)="closeEditor()">
+    <section class="menu-editor" role="dialog" aria-modal="true" aria-labelledby="menu-editor-title" (click)="$event.stopPropagation()">
+      <header class="editor-header">
+        <h2 id="menu-editor-title">{{ editingMenuId === null ? 'Adicionar Nuevo Menú ..' : 'Modificar Menú' }}</h2>
+        <button type="button" aria-label="Cerrar formulario" (click)="closeEditor()">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </header>
+      <form (submit)="saveMenu($event)">
+        <label for="menu-name">Nombre del Menú:</label>
+        <input
+          id="menu-name"
+          type="text"
+          required
+          maxlength="100"
+          autofocus
+          [value]="draftName"
+          (input)="draftName = $any($event.target).value"
+        />
+        @if (formError) {
+          <p class="form-error" role="alert">{{ formError }}</p>
+        }
+        <footer class="editor-actions">
+          <button type="submit" [disabled]="saving">{{ saving ? 'Guardando...' : (editingMenuId === null ? 'Guardar' : 'Modificar') }}</button>
+          <button type="button" [disabled]="saving" (click)="closeEditor()">Cancelar</button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (confirmationOpen && confirmationAction) {
+  <div class="modal-backdrop action-confirmation-backdrop" role="presentation" (click)="closeConfirmation()">
+    <section class="menu-confirmation" role="alertdialog" aria-modal="true" aria-labelledby="menu-confirmation-title" (click)="$event.stopPropagation()">
+      <h2 id="menu-confirmation-title">
+        {{ confirmationAction === 'delete' ? '¿Seguro de Eliminar datos del MENÚ?' : '¿Seguro de HABILITAR datos del MENÚ?' }}
+      </h2>
+      <p>Menú: «{{ confirmationMenu?.nombre }}»</p>
+      <footer>
+        <button type="button" [disabled]="saving" (click)="confirmMenuAction()">{{ saving ? 'Procesando...' : 'Aceptar' }}</button>
+        <button type="button" [disabled]="saving" (click)="closeConfirmation()">Cancelar</button>
+      </footer>
+    </section>
+  </div>
+}
+
+@if (saveConfirmationOpen) {
+  <div class="modal-backdrop save-confirmation-backdrop" role="presentation" (click)="cancelSaveConfirmation()">
+    <section class="menu-confirmation" role="alertdialog" aria-modal="true" aria-labelledby="save-menu-confirmation-title" (click)="$event.stopPropagation()">
+      <h2 id="save-menu-confirmation-title">
+        {{ editingMenuId === null ? 'Confirmar registro' : 'Confirmar modificación' }}
+      </h2>
+      <p>
+        ¿Deseas {{ editingMenuId === null ? 'guardar el nuevo menú' : 'modificar el menú' }}
+        «{{ draftName.trim() }}»?
+      </p>
+      <footer>
+        <button type="button" [disabled]="saving" (click)="confirmSaveMenu()">{{ saving ? 'Guardando...' : 'Confirmar' }}</button>
+        <button type="button" [disabled]="saving" (click)="cancelSaveConfirmation()">Cancelar</button>
+      </footer>
+    </section>
+  </div>
+}

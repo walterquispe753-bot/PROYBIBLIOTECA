@@ -1,0 +1,144 @@
+<section class="editorial-management" aria-labelledby="editoriales-title">
+  <h1 id="editoriales-title" class="visually-hidden">Gestión de Editoriales</h1>
+  <fieldset class="editoriales-panel" aria-labelledby="editoriales-panel-title">
+    <legend id="editoriales-panel-title">Gestión Editoriales :</legend>
+    @if (successMessage) {
+      <div class="alert alert-success" role="status">{{ successMessage }}</div>
+    }
+    @if (errorMessage) {
+      <div class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+    }
+    <header class="panel-header">
+      <button class="add-editorial" type="button" (click)="openNewEditorial()">
+        <i class="bi bi-plus-square-fill" aria-hidden="true"></i>
+        <span>Nueva Editorial</span>
+      </button>
+    </header>
+
+    <form class="filters" (submit)="applySearch($event)">
+      <label class="search-filter" for="editorial-search">
+        <span>Filtro: <small>(presiona Enter)</small></span>
+        <input id="editorial-search" type="search" autocomplete="off" [value]="searchInput" (input)="onSearchInput($event)" />
+      </label>
+      <button class="visually-hidden" type="submit">Filtrar editoriales</button>
+
+      <fieldset class="status-filter">
+        <legend class="visually-hidden">Filtrar editoriales por estado</legend>
+        <label><input type="radio" name="editorial-status" [checked]="statusFilter === 'activos'" (change)="setStatusFilter('activos')" /> Activos</label>
+        <label><input type="radio" name="editorial-status" [checked]="statusFilter === 'bajas'" (change)="setStatusFilter('bajas')" /> Bajas</label>
+        <label><input type="radio" name="editorial-status" [checked]="statusFilter === 'todos'" (change)="setStatusFilter('todos')" /> Todos</label>
+      </fieldset>
+    </form>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Nombre de la Editorial</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Modificar</th>
+            <th scope="col">Eliminar</th>
+            <th scope="col">Habilitar</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (editorial of visibleEditoriales; track editorial.id) {
+            <tr>
+              <td class="editorial-name">{{ editorial.nombre }}</td>
+              <td>
+                <span class="status-dot" [class.status-dot-active]="editorial.activa" [class.status-dot-inactive]="!editorial.activa" [attr.aria-label]="editorial.activa ? 'Editorial activa' : 'Editorial dada de baja'" [title]="editorial.activa ? 'Activa' : 'Dada de baja'" role="img"></span>
+              </td>
+              <td>
+                <button class="icon-action" type="button" aria-label="Modificar editorial (M)" title="Modificar (M)" (click)="editEditorial(editorial)">
+                  <i class="bi bi-pencil" aria-hidden="true"></i>
+                </button>
+              </td>
+              <td>
+                <button class="icon-action delete-action" type="button" aria-label="Eliminar editorial" title="Eliminar" [disabled]="!editorial.activa" (click)="requestAction(editorial, 'delete')">
+                  <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+              </td>
+              <td>
+                <button class="icon-action enable-action" type="button" aria-label="Habilitar editorial" title="Habilitar" [disabled]="editorial.activa" (click)="requestAction(editorial, 'enable')">
+                  <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td class="empty-state" colspan="5">No hay editoriales que coincidan con los filtros.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="table-footer">
+      <span>Mostrando {{ firstItem }}-{{ lastItem }} de {{ filteredEditoriales.length }}</span>
+      <nav class="pagination" aria-label="Paginación de editoriales">
+        <button type="button" aria-label="Primera página" [disabled]="page === 1" (click)="setPage(1)"><i class="bi bi-chevron-double-left" aria-hidden="true"></i></button>
+        <button type="button" aria-label="Página anterior" [disabled]="page === 1" (click)="setPage(page - 1)"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        @for (pageNumber of pageNumbers; track pageNumber) {
+          <button type="button" [class.current-page]="page === pageNumber" [attr.aria-current]="page === pageNumber ? 'page' : null" [attr.aria-label]="'Página ' + pageNumber" (click)="setPage(pageNumber)">{{ pageNumber }}</button>
+        }
+        <button type="button" aria-label="Página siguiente" [disabled]="page === totalPages" (click)="setPage(page + 1)"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        <button type="button" aria-label="Última página" [disabled]="page === totalPages" (click)="setPage(totalPages)"><i class="bi bi-chevron-double-right" aria-hidden="true"></i></button>
+      </nav>
+    </footer>
+  </fieldset>
+</section>
+
+@if (editorOpen) {
+  <div class="editor-backdrop" role="presentation" (click)="closeEditor()">
+    <section class="editorial-editor" [class.editing]="editingEditorialId !== null" role="dialog" aria-modal="true" aria-labelledby="editorial-editor-title" (click)="$event.stopPropagation()">
+      <header class="editor-header">
+        <h2 id="editorial-editor-title">{{ editingEditorialId === null ? 'Adicionar Editoriales ..' : 'Modificar Datos de la Editorial ..' }}</h2>
+        <button type="button" aria-label="Cerrar formulario" (click)="closeEditor()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+      </header>
+      <form (submit)="saveEditorial($event)">
+        <div class="editorial-name-field">
+          <label for="editorial-name">Nombre de la Editorial:</label>
+          <input id="editorial-name" type="text" required maxlength="40" autofocus [value]="draftName" (input)="draftName = $any($event.target).value" />
+        </div>
+        @if (formError) {
+          <p class="form-error" role="alert">{{ formError }}</p>
+        }
+        <footer class="editor-actions">
+          <button type="submit">{{ editingEditorialId === null ? 'Guardar' : 'Modificar' }}</button>
+          <button type="button" (click)="closeEditor()">Cancelar</button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (confirmationAction) {
+  <div class="confirmation-backdrop" role="presentation" (click)="closeConfirmation()">
+    <section class="editorial-confirmation" role="alertdialog" aria-modal="true" aria-labelledby="editorial-confirmation-title" aria-describedby="editorial-confirmation-message" (click)="$event.stopPropagation()">
+      <h2 id="editorial-confirmation-title">
+        @switch (confirmationAction) {
+          @case ('save') { Confirmar operación }
+          @case ('delete') { Confirmar eliminación }
+          @case ('enable') { Confirmar habilitación }
+        }
+      </h2>
+      <p id="editorial-confirmation-message">
+        @switch (confirmationAction) {
+          @case ('save') {
+            ¿Confirma que desea {{ editingEditorialId === null ? 'guardar' : 'modificar' }} la editorial «{{ pendingName }}»?
+          }
+          @case ('delete') {
+            ¿Deseas eliminar la editorial «{{ confirmationEditorial?.nombre }}»? Esta acción no se puede deshacer.
+          }
+          @case ('enable') {
+            ¿Deseas habilitar la editorial «{{ confirmationEditorial?.nombre }}»?
+          }
+        }
+      </p>
+      <footer>
+        <button type="button" class="confirm-action" (click)="confirmAction()">Aceptar</button>
+        <button type="button" class="cancel-action" (click)="closeConfirmation()">Cancelar</button>
+      </footer>
+    </section>
+  </div>
+}

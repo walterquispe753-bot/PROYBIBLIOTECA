@@ -1,0 +1,153 @@
+<div class="app-container">
+  <div class="body-container">
+    <aside class="sidebar" [class.sidebar-open]="sidebarOpen">
+      <div class="sidebar-icon">
+        <img src="/logo-biblioteca.svg" alt="Logo de la biblioteca" />
+      </div>
+      <button class="sidebar-toggle" type="button" [attr.aria-label]="sidebarOpen ? 'Cerrar menú principal' : 'Abrir menú principal'" [attr.aria-expanded]="sidebarOpen" (click)="toggleSidebar()">
+        @if (sidebarOpen) {
+          <i class="bi bi-arrow-left"></i>
+        } @else {
+          <i class="bi bi-list"></i>
+        }
+      </button>
+      @if (sidebarOpen) {
+        <nav aria-label="Menú principal">
+          @if (!authService.isLoggedIn()) {
+            <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeSidebar()"><i class="bi bi-house-door-fill menu-icon" aria-hidden="true"></i><span>Inicio</span></a>
+            <a routerLink="/students/catalog" routerLinkActive="active" (click)="closeSidebar()"><i class="bi bi-book-half menu-icon" aria-hidden="true"></i><span>Catálogo</span></a>
+            <a routerLink="/students/recommendations" routerLinkActive="active" (click)="closeSidebar()"><i class="bi bi-lightbulb-fill menu-icon" aria-hidden="true"></i><span>Recomendaciones</span></a>
+          } @else {
+            @for (menu of authService.currentMenus(); track menu) {
+              @switch (menu) {
+                @case ('Inicio') {
+                  <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeSidebar()"><i class="bi bi-house-door-fill menu-icon" aria-hidden="true"></i><span>{{ menu }}</span></a>
+                }
+                @case ('Personal') {
+                  <div class="menu-group">
+                    <button class="menu-heading" type="button" [attr.aria-expanded]="personalMenuOpen" aria-controls="personal-submenu" (click)="togglePersonalMenu()">
+                      <span class="menu-heading-label"><i class="bi bi-person-gear menu-icon" aria-hidden="true"></i>{{ menu }}</span>
+                      <i class="bi" [class.bi-chevron-down]="!personalMenuOpen" [class.bi-chevron-up]="personalMenuOpen" aria-hidden="true"></i>
+                    </button>
+                    <div id="personal-submenu" [hidden]="!personalMenuOpen">
+                      <a class="submenu-link" routerLink="/admin/personal" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeSidebar()"><i class="bi bi-person-lines-fill menu-icon" aria-hidden="true"></i><span>Gestión usuarios</span></a>
+                      <a class="submenu-link" routerLink="/admin/roles" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeSidebar()"><i class="bi bi-person-badge menu-icon" aria-hidden="true"></i><span>Gestión Roles</span></a>
+                      <a class="submenu-link" routerLink="/admin/menus" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeSidebar()"><i class="bi bi-list-nested menu-icon" aria-hidden="true"></i><span>Gestión Menús</span></a>
+                      <a class="submenu-link" routerLink="/admin/asignar-menus-rol" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeSidebar()"><i class="bi bi-link-45deg menu-icon" aria-hidden="true"></i><span>Asignar Menús a un Rol</span></a>
+                      <a class="submenu-link" routerLink="/admin/asignar-roles-usuario" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeSidebar()"><i class="bi bi-person-check menu-icon" aria-hidden="true"></i><span>Asignar Roles a un Usuario</span></a>
+                      <a class="submenu-link" routerLink="/admin/asignar-procesos-menu" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeSidebar()"><i class="bi bi-diagram-3 menu-icon" aria-hidden="true"></i><span>Asignar Procesos a un Menú</span></a>
+                    </div>
+                  </div>
+                }
+                @case ('Libros') {
+                  <div class="menu-group">
+                    <button class="menu-heading" type="button" [attr.aria-expanded]="booksMenuOpen" aria-controls="books-submenu" (click)="toggleBooksMenu()">
+                      <span class="menu-heading-label"><i class="bi bi-book menu-icon" aria-hidden="true"></i>{{ menu }}</span>
+                      <i class="bi" [class.bi-chevron-down]="!booksMenuOpen" [class.bi-chevron-up]="booksMenuOpen" aria-hidden="true"></i>
+                    </button>
+                    <div id="books-submenu" [hidden]="!booksMenuOpen">
+                      <a class="submenu-link" routerLink="/libros/areas" routerLinkActive="active" (click)="closeSidebar()"><i class="bi bi-folder2-open menu-icon" aria-hidden="true"></i><span>Gestión de Áreas</span></a>
+                      <a class="submenu-link" routerLink="/libros/editoriales" routerLinkActive="active" (click)="closeSidebar()"><i class="bi bi-buildings menu-icon" aria-hidden="true"></i><span>Gestión de Editoriales</span></a>
+                      <a class="submenu-link" routerLink="/libros/tipos" routerLinkActive="active" (click)="closeSidebar()"><i class="bi bi-tags menu-icon" aria-hidden="true"></i><span>Gestión de Tipos</span></a>
+                      <a class="submenu-link" routerLink="/libros/autores" routerLinkActive="active" (click)="closeSidebar()"><i class="bi bi-pen menu-icon" aria-hidden="true"></i><span>Gestión de Autores</span></a>
+                      <a class="submenu-link" routerLink="/libros/textos" routerLinkActive="active" (click)="closeSidebar()"><i class="bi bi-journals menu-icon" aria-hidden="true"></i><span>Gestión de Textos</span></a>
+                      <a class="submenu-link" routerLink="/libros/ejemplares" routerLinkActive="active" (click)="closeSidebar()"><i class="bi bi-bookshelf menu-icon" aria-hidden="true"></i><span>Gestión de Ejemplares</span></a>
+                    </div>
+                  </div>
+                }
+                @case ('Servicios') {
+                  <div class="menu-group">
+                    <button class="menu-heading" type="button" [attr.aria-expanded]="servicesMenuOpen" aria-controls="services-submenu" (click)="toggleServicesMenu()">
+                      <span class="menu-heading-label"><i class="bi bi-gear-fill menu-icon" aria-hidden="true"></i>{{ menu }}</span>
+                      <i class="bi" [class.bi-chevron-down]="!servicesMenuOpen" [class.bi-chevron-up]="servicesMenuOpen" aria-hidden="true"></i>
+                    </button>
+                    <div id="services-submenu" [hidden]="!servicesMenuOpen">
+                      <a class="submenu-link" routerLink="/servicios" routerLinkActive="active" (click)="closeSidebar()"><i class="bi bi-gear menu-icon" aria-hidden="true"></i><span>Gestión de Servicios</span></a>
+                      <a class="submenu-link" routerLink="/libros/prestamos-ej" routerLinkActive="active" (click)="closeSidebar()"><i class="bi bi-journal-check menu-icon" aria-hidden="true"></i><span>Gestión de Préstamos</span></a>
+                      <a class="submenu-link" routerLink="/servicios/devoluciones" routerLinkActive="active" (click)="closeSidebar()"><i class="bi bi-arrow-return-left menu-icon" aria-hidden="true"></i><span>Gestión Devoluciones</span></a>
+                      <a class="submenu-link" routerLink="/servicios/anulacion-devoluciones" routerLinkActive="active" (click)="closeSidebar()"><i class="bi bi-arrow-counterclockwise menu-icon" aria-hidden="true"></i><span>Anulación de Devoluciones</span></a>
+                    </div>
+                  </div>
+                }
+                @case ('Catálogo de Libros') {
+                  <a routerLink="/students/catalog" routerLinkActive="active" (click)="closeSidebar()"><i class="bi bi-book-half menu-icon" aria-hidden="true"></i><span>{{ menu }}</span></a>
+                }
+                @case ('Mis Préstamos') {
+                  <a routerLink="/students/prestamos" routerLinkActive="active" (click)="closeSidebar()"><i class="bi bi-journal-check menu-icon" aria-hidden="true"></i><span>{{ menu }}</span></a>
+                }
+                @default {
+                  <a routerLink="/" routerLinkActive="active" (click)="closeSidebar()"><i class="bi bi-grid-fill menu-icon" aria-hidden="true"></i><span>{{ menu }}</span></a>
+                }
+              }
+            }
+          }
+        </nav>
+      }
+    </aside>
+
+    <div class="main-area">
+      <header class="header">
+        @if (authService.isLoggedIn()) {
+          <time class="current-date" [attr.datetime]="authService.getDateTimeValue()">{{ authService.getFormattedDate() }}</time>
+        }
+        <div class="user-section">
+          @if (authService.isLoggedIn()) {
+            <div class="connection-status" aria-label="Usuario conectado">
+              <span><i class="bi bi-circle-fill" aria-hidden="true"></i> Conectado</span>
+            </div>
+          }
+          <label class="role-select">
+            <span class="visually-hidden">Rol actual</span>
+            <select aria-label="Rol actual" [value]="authService.currentRole() ?? ''" (change)="onRoleChange($event)">
+              @if (authService.isLoggedIn() && authService.currentRoles().length > 0) {
+                @for (rol of authService.currentRoles(); track rol) {
+                  <option [value]="rol">{{ rol }}</option>
+                }
+              } @else {
+                <option value="" selected>Roles</option>
+              }
+            </select>
+          </label>
+          <button class="user-avatar" type="button" aria-label="Iniciar sesión" (click)="openLoginModal()">
+            @if (authService.currentProfilePhoto()) {
+              <img [src]="authService.currentProfilePhoto()" alt="" />
+            } @else {
+              <i class="bi bi-person-fill" aria-hidden="true"></i>
+            }
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <router-outlet></router-outlet>
+      </main>
+    </div>
+  </div>
+
+  @if (loginModalOpen) {
+    <div class="modal-backdrop" role="presentation" (click)="closeLoginModal()">
+      <section class="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-title" (click)="$event.stopPropagation()">
+        <button class="close-modal" type="button" aria-label="Cerrar inicio de sesión" (click)="closeLoginModal()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+        <app-login
+          (connectRequested)="openConnectionModal($event)"
+          (disconnected)="handleDisconnect()">
+        </app-login>
+      </section>
+    </div>
+  }
+
+  @if (connectionModalOpen) {
+    <div class="system-modal-backdrop" role="presentation" (click)="closeConnectionModal()">
+      <section class="system-login-modal" role="dialog" aria-modal="true" aria-labelledby="system-login-title" (click)="$event.stopPropagation()">
+        <app-login
+          [connectionMode]="true"
+          [initialMessage]="connectionNotice"
+          (authenticated)="handleAuthenticated()"
+          (cancelled)="closeConnectionModal()">
+        </app-login>
+      </section>
+    </div>
+  }
+</div>

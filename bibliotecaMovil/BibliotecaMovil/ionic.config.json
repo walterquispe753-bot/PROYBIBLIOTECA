@@ -1,0 +1,7 @@
+{
+  "name": "proyBlank",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}

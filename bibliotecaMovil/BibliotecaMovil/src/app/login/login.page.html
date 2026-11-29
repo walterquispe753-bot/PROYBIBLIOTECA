@@ -1,0 +1,47 @@
+<ion-content [fullscreen]="true" class="login-content">
+  <main class="login-shell">
+    <div class="login-center">
+      <div class="brand-block">
+        <img class="brand-logo" src="assets/logo-biblioteca.svg" alt="Logo de Biblioteca Móvil" />
+        <p class="brand-caption">Biblioteca virtual</p>
+      </div>
+
+      <section class="login-card" aria-label="Formulario de inicio de sesión">
+        <div class="login-fields">
+          <ion-input
+            fill="outline"
+            placeholder="Ingresar usuario"
+            aria-label="Usuario"
+            autocomplete="username"
+            name="username"
+            [(ngModel)]="username"
+            [disabled]="loading"
+          ></ion-input>
+          <ion-input
+            fill="outline"
+            type="password"
+            placeholder="Ingresar contraseña"
+            aria-label="Contraseña"
+            autocomplete="current-password"
+            name="password"
+            [(ngModel)]="password"
+            [disabled]="loading"
+            (keyup.enter)="onLogin()"
+          ></ion-input>
+
+          @if (errorMessage) {
+          <p class="error-text" role="alert">{{ errorMessage }}</p>
+          }
+
+          <ion-button class="login-button" expand="block" type="button" [disabled]="loading" (click)="onLogin()">
+            @if (loading) {
+            <ion-spinner name="crescent"></ion-spinner>
+            } @else { Ingresar }
+          </ion-button>
+        </div>
+      </section>
+    </div>
+
+    <footer class="login-footer">Developed by Walter Fabian Quispe</footer>
+  </main>
+</ion-content>

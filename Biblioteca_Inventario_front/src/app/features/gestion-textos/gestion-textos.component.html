@@ -1,0 +1,268 @@
+<section class="books-page" aria-labelledby="books-title">
+  <h1 id="books-title" class="visually-hidden">Gestión de Textos</h1>
+  <fieldset class="books-panel">
+    <legend>Gestión Textos:</legend>
+
+    <header class="panel-header">
+      <button class="add-book" type="button" (click)="nueva()">
+        <i class="bi bi-plus-square-fill" aria-hidden="true"></i>
+        <span>Nuevo Texto</span>
+      </button>
+    </header>
+
+    <form class="filters" (submit)="$event.preventDefault(); aplicarFiltro()">
+      <label class="filter-field search-field">
+        <span>Filtro:</span>
+        <input type="search" name="busqueda" autocomplete="off" [(ngModel)]="busqueda" (ngModelChange)="aplicarFiltro()" />
+      </label>
+
+      <label class="filter-field">
+        <span>Editorial:</span>
+        <select name="editorial" [(ngModel)]="filtroEditorial" (ngModelChange)="aplicarFiltro()">
+          <option value="">Todos</option>
+          <option *ngFor="let editorial of editorialesDisponibles" [value]="editorial">{{ nombreEditorialPorCodigo(editorial) }}</option>
+        </select>
+      </label>
+
+      <label class="filter-field">
+        <span>Áreas:</span>
+        <select name="area" [(ngModel)]="filtroArea" (ngModelChange)="aplicarFiltro()">
+          <option value="">Todos</option>
+          <option *ngFor="let area of areasDisponibles" [value]="area">{{ nombreAreaPorCodigo(area) }}</option>
+        </select>
+      </label>
+
+      <label class="filter-field">
+        <span>Tipos:</span>
+        <select name="tipo" [(ngModel)]="filtroTipo" (ngModelChange)="aplicarFiltro()">
+          <option value="">Todos</option>
+          <option *ngFor="let tipo of tiposDisponibles" [value]="tipo">{{ tipo }}</option>
+        </select>
+      </label>
+
+      <fieldset class="status-filter">
+        <legend class="visually-hidden">Filtrar textos por estado</legend>
+        <label><input type="radio" name="estado-texto" value="activos" [(ngModel)]="filtro" (change)="aplicarFiltro()" /> Activos</label>
+        <label><input type="radio" name="estado-texto" value="bajas" [(ngModel)]="filtro" (change)="aplicarFiltro()" /> Bajas</label>
+        <label><input type="radio" name="estado-texto" value="todos" [(ngModel)]="filtro" (change)="aplicarFiltro()" /> Todos</label>
+      </fieldset>
+    </form>
+
+    <p *ngIf="errorGeneral" class="form-error" role="alert">{{ errorGeneral }}</p>
+    <p *ngIf="errorImpresion" class="form-error" role="alert">{{ errorImpresion }}</p>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Título</th>
+            <th scope="col">Área</th>
+            <th scope="col">Editorial</th>
+            <th scope="col">Tipos</th>
+            <th scope="col">Estado</th>
+            <th scope="col" aria-label="Modificar">MODIFICAR</th>
+            <th scope="col" aria-label="Dar de baja">DAR DE BAJA</th>
+            <th scope="col" aria-label="Habilitar">HABILITAR</th>
+            <th scope="col" aria-label="Ver o imprimir">VER/IMPRIMIR</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let registro of paginaActual">
+            <td class="book-title">{{ registro['titulo'] }}</td>
+            <td>{{ nombreArea(registro) || '—' }}</td>
+            <td>{{ nombreEditorial(registro) || '—' }}</td>
+            <td>{{ nombreTipo(registro) || '—' }}</td>
+            <td>
+              <span class="status-dot" [class.status-dot-active]="registro['estado'] !== 0" [class.status-dot-inactive]="registro['estado'] === 0" [attr.aria-label]="registro['estado'] === 0 ? 'Texto dado de baja' : 'Texto activo'" [title]="registro['estado'] === 0 ? 'Dado de baja' : 'Activo'" role="img"></span>
+            </td>
+            <td>
+              <button class="icon-action" type="button" aria-label="Modificar texto" title="Modificar" (click)="editar(registro)">
+                <i class="bi bi-pencil" aria-hidden="true"></i>
+              </button>
+            </td>
+            <td>
+              <button class="icon-action delete-action" type="button" aria-label="Dar de baja texto" title="Dar de baja" [disabled]="registro['estado'] === 0" (click)="pedirCambio('baja', registro)">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
+            </td>
+            <td>
+              <button class="icon-action enable-action" type="button" aria-label="Habilitar texto" title="Habilitar" [disabled]="registro['estado'] !== 0" (click)="pedirCambio('habilitar', registro)">
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+              </button>
+            </td>
+            <td>
+              <button class="icon-action print-action" type="button" aria-label="Ver e imprimir texto" title="Ver / imprimir" (click)="imprimir(registro)">
+                <i class="bi bi-printer-fill" aria-hidden="true"></i>
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="!paginaActual.length">
+            <td class="empty-state" colspan="9">No hay textos que coincidan con los filtros.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="table-footer">
+      <span>Mostrando {{ filtrados.length ? (pagina - 1) * porPagina + 1 : 0 }}-{{ (pagina - 1) * porPagina + paginaActual.length }} de {{ filtrados.length }}</span>
+      <nav class="pagination" aria-label="Paginación de textos">
+        <button type="button" aria-label="Primera página" [disabled]="pagina === 1" (click)="pagina = 1"><i class="bi bi-chevron-double-left" aria-hidden="true"></i></button>
+        <button type="button" aria-label="Página anterior" [disabled]="pagina === 1" (click)="pagina = pagina - 1"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <span aria-current="page">{{ pagina }}</span>
+        <button type="button" aria-label="Página siguiente" [disabled]="pagina === totalPaginas" (click)="pagina = pagina + 1"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        <button type="button" aria-label="Última página" [disabled]="pagina === totalPaginas" (click)="pagina = totalPaginas"><i class="bi bi-chevron-double-right" aria-hidden="true"></i></button>
+      </nav>
+    </footer>
+  </fieldset>
+</section>
+
+<div *ngIf="modalAbierto" class="overlay" role="presentation" (click)="cerrar()">
+  <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="text-editor-title" (click)="$event.stopPropagation()">
+    <header class="dialog-header">
+      <div class="dialog-heading">
+        <h2 id="text-editor-title">{{ editando ? 'Editar texto' : 'Registrar nuevo texto' }}</h2>
+        <p>{{ editando ? 'Actualiza la información bibliográfica del texto.' : 'Completa la información para registrar un texto en el inventario.' }}</p>
+      </div>
+      <button type="button" aria-label="Cerrar formulario" [disabled]="guardando || agregandoAutor || agregandoEditorial" (click)="cerrar()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </header>
+    <form id="text-editor-form" #formRegistro="ngForm" (ngSubmit)="guardar()">
+      <div class="form-grid">
+        <label class="field wide"><span>Título</span><input name="titulo" type="text" [(ngModel)]="formulario['titulo']" maxlength="150" required /></label>
+        <label class="field"><span>ISBN</span><input name="isbn" type="text" [(ngModel)]="formulario['isbn']" maxlength="20" /></label>
+        <label class="field"><span>Edición</span><input class="edition-input" name="edicion" type="number" [(ngModel)]="formulario['edicion']" /></label>
+        <label class="field"><span>Fecha Pub.</span><input name="fechapub" type="date" [(ngModel)]="formulario['fechapub']" /></label>
+        <label class="field"><span>Área</span><select name="coda" [(ngModel)]="formulario['coda']" required><option [ngValue]="''" disabled>Áreas...</option><option *ngFor="let area of areasRegistradas" [ngValue]="area.coda">{{ area.nombre }}</option></select></label>
+        <div class="field">
+          <span>Editorial</span>
+          <div class="editorial-select-entry">
+            <select name="code" [(ngModel)]="formulario['code']" required [disabled]="cargandoEditoriales || formularioAutorAbierto || formularioEditorialAbierto || agregandoAutor || agregandoEditorial || guardando" aria-label="Seleccionar editorial registrada">
+              <option [ngValue]="''" disabled>{{ cargandoEditoriales ? 'Cargando editoriales...' : 'Selecciona una editorial...' }}</option>
+              <option *ngFor="let editorial of editorialesRegistradas" [ngValue]="editorial.code" [disabled]="editorial.estado === 0">
+                {{ editorial.nombre }}{{ editorial.estado === 0 ? ' (Dada de baja)' : '' }}
+              </option>
+            </select>
+            <button type="button" class="add-author-action" aria-label="Agregar nueva editorial" title="Agregar nueva editorial" [disabled]="guardando || agregandoAutor || agregandoEditorial || formularioEditorialAbierto || formularioAutorAbierto" (click)="abrirFormularioEditorial()"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+          </div>
+        </div>
+        <p *ngIf="errorCargaEditoriales" class="form-error wide" role="alert">{{ errorCargaEditoriales }}</p>
+        <p *ngIf="mensajeEditorial" class="author-message wide" role="status">{{ mensajeEditorial }}</p>
+        <section *ngIf="formularioEditorialAbierto" class="editorial-create-form wide" aria-label="Agregar nueva editorial">
+          <label class="field">
+            <span>Nombre de la editorial</span>
+            <input name="editorialNueva" type="text" maxlength="40" [(ngModel)]="editorialNueva" (keydown.enter)="$event.preventDefault(); agregarEditorial()" />
+          </label>
+          <p *ngIf="errorEditorial" class="form-error" role="alert">{{ errorEditorial }}</p>
+          <footer class="author-create-actions">
+            <button type="button" class="cancel-action" [disabled]="agregandoEditorial" (click)="cancelarNuevaEditorial()">Cancelar</button>
+            <button type="button" class="save-action" [disabled]="agregandoEditorial || guardando" (click)="agregarEditorial()">{{ agregandoEditorial ? 'Guardando...' : 'Guardar y agregar' }}</button>
+          </footer>
+        </section>
+
+        <fieldset class="field wide type-radio-group">
+          <legend>Tipo de texto</legend>
+          <div class="type-radio-options">
+            <label *ngFor="let tipo of tiposDisponiblesFormulario" class="type-radio-option">
+              <input
+                type="radio"
+                name="codtipo"
+                [value]="tipo.codtipo"
+                [ngModel]="formulario['codtipo']"
+                (ngModelChange)="onSeleccionarTipo($event)"
+                required
+              />
+              <span>{{ tipo.nombre }}</span>
+            </label>
+          </div>
+          <p *ngIf="!tiposDisponiblesFormulario.length" class="author-message">No hay tipos activos registrados.</p>
+        </fieldset>
+
+        <div *ngIf="tipoRequierePdf" class="field wide pdf-upload-field">
+          <span>Documento Digital (PDF)</span>
+          <div class="pdf-file-control">
+            <label class="pdf-file-picker" [class.pdf-file-disabled]="guardando">
+              <input
+                #pdfInput
+                class="pdf-file-input"
+                type="file"
+                name="documentoPdf"
+                accept=".pdf,application/pdf"
+                [disabled]="guardando"
+                (change)="onArchivoPdfSeleccionado($event)"
+              />
+              <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+              <span class="pdf-file-name">{{ nombreDocumentoPdf || 'Cargar archivo PDF' }}</span>
+            </label>
+            <button *ngIf="nombreDocumentoPdf" type="button" class="pdf-remove-action" aria-label="Quitar PDF" title="Quitar PDF" (click)="limpiarPdf(pdfInput)">
+              <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
+        <label class="field wide summary-field"><span>Resumen:</span><textarea name="resumen" [(ngModel)]="formulario['resumen']" maxlength="1000"></textarea></label>
+        <section class="authors-picker wide" aria-labelledby="text-authors-title">
+          <h3 id="text-authors-title">Autores</h3>
+          <div class="author-select-entry">
+            <select name="autorSeleccionado" [(ngModel)]="autorSeleccionadoId" (ngModelChange)="agregarAutorExistente($event)" [disabled]="cargandoAutores || formularioAutorAbierto || formularioEditorialAbierto || agregandoAutor || agregandoEditorial || guardando" aria-label="Seleccionar autor registrado">
+              <option [ngValue]="null">{{ cargandoAutores ? 'Cargando autores...' : 'Selecciona un autor...' }}</option>
+              <option *ngFor="let autor of autoresRegistrados" [ngValue]="autor.coda" [disabled]="autor.estado === 0">
+                {{ nombreCompletoAutor(autor) }}{{ autor.estado === 0 ? ' (Dado de baja)' : '' }}
+              </option>
+            </select>
+            <button type="button" class="add-author-action" aria-label="Agregar nuevo autor" title="Agregar nuevo autor" [disabled]="guardando || agregandoAutor || agregandoEditorial || formularioAutorAbierto || formularioEditorialAbierto" (click)="abrirFormularioAutor()"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+          </div>
+          <p *ngIf="errorCargaAutores" class="form-error" role="alert">{{ errorCargaAutores }}</p>
+          <div *ngIf="formularioAutorAbierto" class="author-create-form">
+            <div class="author-entry">
+              <label><span>Nombre</span><input name="autorNuevo" type="text" maxlength="60" [(ngModel)]="autorNuevo" aria-label="Nombre del autor" /></label>
+              <label><span>Apellido paterno</span><input name="autorApellidoPaterno" type="text" maxlength="40" [(ngModel)]="autorApellidoPaterno" aria-label="Apellido paterno del autor" /></label>
+              <label><span>Apellido materno</span><input name="autorApellidoMaterno" type="text" maxlength="40" [(ngModel)]="autorApellidoMaterno" aria-label="Apellido materno del autor" /></label>
+              <label><span>Género</span><select name="generoAutor" [(ngModel)]="autorGenero" aria-label="Género del autor"><option value="">Selecciona...</option><option value="M">Masculino</option><option value="F">Femenino</option></select></label>
+            </div>
+            <div class="author-create-actions">
+              <button type="button" class="cancel-action" [disabled]="agregandoAutor" (click)="cancelarNuevoAutor()">Cancelar</button>
+              <button type="button" class="save-action" [disabled]="agregandoAutor || guardando" (click)="agregarAutor()">{{ agregandoAutor ? 'Guardando...' : 'Guardar y agregar' }}</button>
+            </div>
+          </div>
+          <p *ngIf="agregandoAutor" class="author-message" role="status">Guardando autor...</p>
+          <p *ngIf="errorAutor" class="form-error" role="alert">{{ errorAutor }}</p>
+          <p *ngIf="mensajeAutor" class="author-message" role="status">{{ mensajeAutor }}</p>
+          <ul *ngIf="autoresSeleccionados.length" class="author-list">
+            <li *ngFor="let autor of autoresSeleccionados">
+              <span>{{ autor }}</span>
+              <button type="button" class="remove-author-action" [attr.aria-label]="'Quitar autor ' + autor" title="Quitar autor" (click)="quitarAutor(autor)"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+            </li>
+          </ul>
+        </section>
+      </div>
+      <p *ngIf="errorFormulario" class="form-error" role="alert">{{ errorFormulario }}</p>
+    </form>
+    <footer class="dialog-actions">
+      <button type="button" class="cancel-action" [disabled]="guardando || agregandoAutor || agregandoEditorial" (click)="cerrar()">Cancelar</button>
+      <button type="submit" form="text-editor-form" class="save-action" [disabled]="formRegistro.invalid || !tieneAutorAsignado || !documentoDigitalValido || guardando || agregandoAutor || agregandoEditorial || formularioAutorAbierto || formularioEditorialAbierto">{{ guardando ? 'Guardando...' : (agregandoAutor ? 'Guardando autor...' : (agregandoEditorial ? 'Guardando editorial...' : (editando ? 'Guardar cambios' : 'Registrar texto'))) }}</button>
+    </footer>
+  </section>
+</div>
+
+<div *ngIf="confirmacion" class="overlay" role="presentation" (click)="cerrarConfirmacion()">
+  <section class="dialog confirmation-dialog" role="alertdialog" aria-modal="true" aria-labelledby="text-confirm-title" (click)="$event.stopPropagation()">
+    <h2 id="text-confirm-title">Confirmar operación</h2>
+    <p>¿Seguro que deseas {{ confirmacion.tipo === 'baja' ? 'dar de baja' : 'habilitar' }} este texto?</p>
+    <p *ngIf="errorConfirmacion" class="form-error" role="alert">{{ errorConfirmacion }}</p>
+    <footer class="dialog-actions">
+      <button class="cancel-action" type="button" (click)="cerrarConfirmacion()">Cancelar</button>
+      <button class="save-action" type="button" (click)="confirmarCambio()">Aceptar</button>
+    </footer>
+  </section>
+</div>
+
+<section *ngIf="textoParaImprimir" class="print-kardex print-sheet">
+  <h1>{{ textoParaImprimir['titulo'] }}</h1>
+  <p><strong>Área:</strong> {{ nombreArea(textoParaImprimir) || '—' }}</p>
+  <p><strong>Editorial:</strong> {{ nombreEditorial(textoParaImprimir) || '—' }}</p>
+  <p><strong>Tipo:</strong> {{ nombreTipo(textoParaImprimir) || '—' }}</p>
+  <p><strong>ISBN:</strong> {{ textoParaImprimir['isbn'] || '—' }}</p>
+  <p><strong>Edición:</strong> {{ textoParaImprimir['edicion'] || '—' }}</p>
+  <p><strong>Fecha de publicación:</strong> {{ textoParaImprimir['fechapub'] || '—' }}</p>
+  <p><strong>Autores:</strong> {{ autoresDeTexto(textoParaImprimir) || '—' }}</p>
+  <p><strong>Resumen:</strong> {{ textoParaImprimir['resumen'] || '—' }}</p>
+</section>

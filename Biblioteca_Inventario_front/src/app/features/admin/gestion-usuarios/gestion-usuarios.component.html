@@ -1,0 +1,305 @@
+<section class="user-management" aria-labelledby="user-management-title">
+  <h1 id="user-management-title">Gestión de usuarios</h1>
+
+  <section class="staff-panel" aria-labelledby="staff-panel-title">
+    <header class="panel-header">
+      <h2 id="staff-panel-title">Gestión Usuarios</h2>
+      <button class="add-person" type="button" (click)="openNewPerson()">
+        <i class="bi bi-person-plus-fill" aria-hidden="true"></i>
+        <span>Nuevo Personal</span>
+      </button>
+    </header>
+
+    <form class="filters" (submit)="applyFilters($event)">
+      <label class="search-filter" for="person-search">
+        <span>Filtro:</span>
+        <input id="person-search" type="search" autocomplete="off" (input)="onSearchInput($event)" />
+      </label>
+
+      <label class="type-filter" for="person-type">
+        <span>Tipo Personal:</span>
+        <select id="person-type" (change)="onTypeChange($event)">
+          @for (type of typeFilterOptions; track type) {
+            <option [value]="type">{{ type }}</option>
+          }
+        </select>
+      </label>
+
+      <fieldset class="status-filter">
+        <legend class="visually-hidden">Estado del personal</legend>
+        <label><input type="radio" name="person-status" [checked]="statusFilter === 'activos'" (change)="setStatusFilter('activos')" /> Activos</label>
+        <label><input type="radio" name="person-status" [checked]="statusFilter === 'bajas'" (change)="setStatusFilter('bajas')" /> Bajas</label>
+        <label><input type="radio" name="person-status" [checked]="statusFilter === 'todos'" (change)="setStatusFilter('todos')" /> Todos</label>
+      </fieldset>
+      <button class="visually-hidden" type="submit">Aplicar filtro</button>
+    </form>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Foto</th>
+            <th scope="col">Apellidos y Nombres</th>
+            <th scope="col">Estado</th>
+            <th scope="col" aria-label="Modificar">Modificar</th>
+            <th scope="col" aria-label="Eliminar">Inhabilitar</th>
+            <th scope="col" aria-label="Habilitar">Habilitar</th>
+            <th scope="col" aria-label="Imprimir">Imprimir</th>
+            <th scope="col" aria-label="Clave de acceso">Clave de acceso</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (person of visiblePersonnel; track person.codper) {
+            <tr>
+              <td><span class="person-photo">
+                @if (person.photo) {
+                  <img [src]="person.photo" alt="" />
+                } @else {
+                  <i class="bi bi-person-fill" aria-hidden="true"></i>
+                }
+              </span></td>
+              <td>{{ person.paternalSurname }} {{ person.maternalSurname }} {{ person.names }}</td>
+              <td>
+                <span class="status-dot" [class.status-dot-active]="person.active" [class.status-dot-inactive]="!person.active" [attr.aria-label]="person.active ? 'Activo' : 'Inactivo'" [title]="person.active ? 'Activo' : 'Inactivo'" role="img"></span>
+              </td>
+              <td><button class="icon-action" type="button" aria-label="Modificar personal" title="Modificar" (click)="editPerson(person)"><i class="bi bi-pencil" aria-hidden="true"></i></button></td>
+              <td><button class="icon-action delete-action" type="button" aria-label="Eliminar personal" title="Eliminar" (click)="deletePerson(person.codper)"><i class="bi bi-x-lg" aria-hidden="true"></i></button></td>
+              <td><button class="icon-action enable-action" type="button" aria-label="Habilitar personal" title="Habilitar" [disabled]="person.active" (click)="activatePerson(person.codper)"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button></td>
+              <td><button class="icon-action" type="button" aria-label="Imprimir datos" title="Imprimir" (click)="printPerson(person)"><i class="bi bi-download" aria-hidden="true"></i></button></td>
+              <td><button class="icon-action access-action" [class.has-access]="person.hasAccess" type="button" [attr.aria-label]="person.hasAccess ? 'Acceso asignado' : 'Asignar datos de acceso'" [title]="person.hasAccess ? 'Acceso asignado' : 'Asignar datos de acceso'" (click)="toggleAccess(person)"><i class="bi bi-lock-fill" aria-hidden="true"></i></button></td>
+            </tr>
+          } @empty {
+            <tr><td class="empty-state" colspan="8">No hay personal que coincida con los filtros.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="table-footer">
+      <span>Mostrando {{ firstItem }}-{{ lastItem }} de {{ filteredPersonnel.length }}</span>
+      <nav class="pagination" aria-label="Paginación del personal">
+        <button type="button" aria-label="Primera página" [disabled]="page === 1" (click)="setPage(1)"><i class="bi bi-chevron-double-left" aria-hidden="true"></i></button>
+        <button type="button" aria-label="Página anterior" [disabled]="page === 1" (click)="setPage(page - 1)"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        @for (pageNumber of pageNumbers; track pageNumber) {
+          <button type="button" [class.current-page]="page === pageNumber" [attr.aria-current]="page === pageNumber ? 'page' : null" [attr.aria-label]="'Página ' + pageNumber" (click)="setPage(pageNumber)">{{ pageNumber }}</button>
+        }
+        <button type="button" aria-label="Página siguiente" [disabled]="page === totalPages" (click)="setPage(page + 1)"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        <button type="button" aria-label="Última página" [disabled]="page === totalPages" (click)="setPage(totalPages)"><i class="bi bi-chevron-double-right" aria-hidden="true"></i></button>
+      </nav>
+    </footer>
+  </section>
+</section>
+
+@if (editorOpen) {
+  <div class="editor-backdrop" role="presentation" (click)="cancelEditor()">
+    <section class="person-editor" [class.editing]="editingCodper !== null" role="dialog" aria-modal="true" aria-labelledby="person-editor-title" (click)="$event.stopPropagation()">
+      <header class="editor-header">
+        <h2 id="person-editor-title">{{ editingCodper === null ? 'Nuevo Personal' : 'Modificar Datos de la Persona...' }}</h2>
+        <button type="button" aria-label="Cerrar formulario" (click)="cancelEditor()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+      </header>
+      <form (submit)="savePerson($event)">
+        <section class="identity-fields" aria-labelledby="identity-fields-title">
+          <h3 class="form-section-title" id="identity-fields-title">Identidad</h3>
+          <div class="editor-field">
+            <label for="person-cedula">Cédula</label>
+            <input id="person-cedula" type="text" inputmode="numeric" pattern="[0-9]+" required [value]="draftCedula" (input)="draftCedula = $any($event.target).value" />
+          </div>
+          <div class="editor-field">
+            <label for="person-names">Nombre:</label>
+            <input id="person-names" type="text" required [value]="draftNames" (input)="draftNames = $any($event.target).value" />
+          </div>
+          <div class="editor-field">
+            <label for="person-paternal-surname">Ap. Paterno:</label>
+            <input id="person-paternal-surname" type="text" required [value]="draftPaternalSurname" (input)="draftPaternalSurname = $any($event.target).value" />
+          </div>
+          <div class="editor-field">
+            <label for="person-maternal-surname">Ap. Materno:</label>
+            <input id="person-maternal-surname" type="text" [value]="draftMaternalSurname" (input)="draftMaternalSurname = $any($event.target).value" />
+          </div>
+        </section>
+        <section class="personal-fields" aria-labelledby="personal-fields-title">
+          <h3 class="form-section-title" id="personal-fields-title">Detalles personales</h3>
+          <div class="editor-field">
+            <span>Género:</span>
+            <fieldset class="gender-options">
+              <legend class="visually-hidden">Género</legend>
+              <label><input type="radio" name="person-gender" value="Masculino" [checked]="draftGender === 'Masculino'" (change)="draftGender = 'Masculino'" /> Masculino</label>
+              <label><input type="radio" name="person-gender" value="Femenino" [checked]="draftGender === 'Femenino'" (change)="draftGender = 'Femenino'" /> Femenino</label>
+            </fieldset>
+          </div>
+          <div class="editor-field">
+            <label for="person-editor-type">Tipo Personal:</label>
+            <details #typeDropdown class="type-dropdown">
+              <summary>{{ draftType === 'a' ? 'Administrativo' : 'Público' }}</summary>
+              <fieldset class="type-options">
+                <legend class="visually-hidden">Tipo Personal</legend>
+                @for (type of personnelTypes; track type.code) {
+                  <label>
+                    <input type="radio" name="person-type" [value]="type.code" [checked]="draftType === type.code" (change)="draftType = type.code; typeDropdown.open = false" />
+                    {{ type.label }}
+                  </label>
+                }
+              </fieldset>
+            </details>
+          </div>
+          <div class="editor-field">
+            <label for="person-photo">Foto:</label>
+            <div class="photo-field">
+              <span>{{ draftPhoto ? 'Foto seleccionada' : 'Foto por defecto' }}</span>
+              <input #personPhotoInput id="person-photo" class="visually-hidden" type="file" accept="image/*" (change)="onPhotoSelected($event)" />
+              <button type="button" class="browse-photo" (click)="personPhotoInput.click()">Browse</button>
+              @if (draftPhoto) {
+                <img [src]="draftPhoto" alt="Vista previa de la foto" />
+              }
+            </div>
+          </div>
+        </section>
+        <section class="contact-fields" aria-labelledby="contact-fields-title">
+          <h3 class="form-section-title" id="contact-fields-title">Contacto</h3>
+          <label class="phone-label" for="person-phone">Teléfonos:</label>
+          <div class="phone-field">
+            <input id="person-phone" type="tel" aria-label="Nuevo número telefónico" [value]="phoneNumber" (input)="phoneNumber = $any($event.target).value" (keydown.enter)="$event.preventDefault(); addPhone()" />
+            <button class="add-phone" type="button" aria-label="Agregar teléfono" title="Agregar teléfono" (click)="addPhone()"><i class="bi bi-plus-circle-fill" aria-hidden="true"></i></button>
+          </div>
+          <details class="phone-list" [open]="draftPhones.length > 0">
+            <summary>Teléfonos agregados ({{ draftPhones.length }})</summary>
+            @if (draftPhones.length > 0) {
+              <ul>
+                @for (phone of draftPhones; track $index) {
+                  <li>
+                    <span>{{ phone }}</span>
+                    <button class="remove-phone" type="button" [attr.aria-label]="'Quitar teléfono ' + phone" (click)="removePhone($index)"><i class="bi bi-dash-circle-fill" aria-hidden="true"></i></button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="empty-phone-list">No hay teléfonos agregados.</p>
+            }
+          </details>
+        </section>
+        <footer class="editor-actions form-actions">
+          <button type="submit">{{ editingCodper === null ? 'Guardar' : 'Modificar' }}</button>
+          <button type="button" (click)="cancelEditor()">Cancelar</button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (saveConfirmationOpen) {
+  <div class="confirmation-backdrop" role="presentation">
+    <section class="save-confirmation" role="alertdialog" aria-modal="true" aria-labelledby="save-confirmation-title">
+      <h2 id="save-confirmation-title">Confirmar registro</h2>
+      <p>¿Deseas guardar los datos de esta persona?</p>
+      @if (saveErrorMessage) {
+        <p class="save-error" role="alert">{{ saveErrorMessage }}</p>
+      }
+      <footer>
+        <button type="button" (click)="confirmSavePerson()">Confirmar</button>
+        <button type="button" (click)="saveConfirmationOpen = false; saveErrorMessage = ''">Volver</button>
+      </footer>
+    </section>
+  </div>
+}
+
+@if (accessModalOpen && accessPerson) {
+  <div class="editor-backdrop access-modal-backdrop" role="presentation" (click)="closeAccessModal()">
+    <section class="person-editor access-modal" role="dialog" aria-modal="true" aria-labelledby="access-modal-title" (click)="$event.stopPropagation()">
+      <header class="editor-header">
+        <h2 id="access-modal-title">Asignar datos de acceso</h2>
+        <button type="button" aria-label="Cerrar ventana" (click)="closeAccessModal()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+      </header>
+      <form (submit)="saveAccess($event)">
+        <p class="access-person-name">{{ accessPerson.names }} {{ accessPerson.paternalSurname }} {{ accessPerson.maternalSurname }}</p>
+        <label for="access-username">Nombre del Usuario:</label>
+        <input id="access-username" type="text" required maxlength="15" autocomplete="username" [value]="accessUsername" (input)="accessUsername = $any($event.target).value" />
+        <label for="access-password">Password:</label>
+        <input id="access-password" type="password" required autocomplete="new-password" [value]="accessPassword" (input)="accessPassword = $any($event.target).value" />
+        <label for="access-password-repeat">Repetir Password:</label>
+        <input id="access-password-repeat" type="password" required autocomplete="new-password" [value]="accessPasswordRepeat" (input)="accessPasswordRepeat = $any($event.target).value" />
+        @if (accessErrorMessage) {
+          <p class="access-error" role="alert">{{ accessErrorMessage }}</p>
+        }
+        <footer class="editor-actions access-modal-actions">
+          <button type="submit" [disabled]="accessSaving">{{ accessSaving ? 'Guardando...' : 'Guardar' }}</button>
+          <button type="button" [disabled]="accessSaving" (click)="closeAccessModal()">Cancelar</button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (deleteConfirmationOpen) {
+  <div class="person-action-confirmation-backdrop" role="presentation" (click)="cancelDeletePerson()">
+    <section class="person-action-confirmation" role="alertdialog" aria-modal="true" aria-labelledby="delete-confirmation-title" (click)="$event.stopPropagation()">
+      <h2 id="delete-confirmation-title">¿Seguro de Eliminar Datos de la Persona?</h2>
+      @if (deleteErrorMessage) {
+        <p class="delete-error" role="alert">{{ deleteErrorMessage }}</p>
+      }
+      <footer>
+        <button type="button" [disabled]="deleteSaving" (click)="confirmDeletePerson()">{{ deleteSaving ? 'Guardando...' : 'Aceptar' }}</button>
+        <button type="button" [disabled]="deleteSaving" (click)="cancelDeletePerson()">Cancelar</button>
+      </footer>
+    </section>
+  </div>
+}
+
+@if (enableConfirmationOpen) {
+  <div class="person-action-confirmation-backdrop" role="presentation" (click)="cancelEnablePerson()">
+    <section class="person-action-confirmation" role="alertdialog" aria-modal="true" aria-labelledby="enable-confirmation-title" (click)="$event.stopPropagation()">
+      <h2 id="enable-confirmation-title">¿Seguro de Habilitar a la Persona?</h2>
+      <footer>
+        <button type="button" (click)="confirmEnablePerson()">Aceptar</button>
+        <button type="button" (click)="cancelEnablePerson()">Cancelar</button>
+      </footer>
+    </section>
+  </div>
+}
+
+<!-- Formato de impresión limpio y sincronizado -->
+<div class="print-kardex" *ngIf="printingPerson">
+  <div class="kardex-header">
+    <span>CENTRO EDUCATIVO VIDA NUEVA</span>
+    <span>{{ printingPerson ? ('' | date:'short') : '' }}</span>
+  </div>
+  <div style="text-align: right; font-weight: bold; font-size: 14px; margin-bottom: 10px;">GESTIÓN 2026</div>
+  
+  <div class="kardex-title">INFORMACIÓN PERSONAL</div>
+
+  <div class="kardex-body">
+    <div class="kardex-photo-box">
+      <img class="kardex-photo" [src]="printingPerson.photo || ''" alt="Foto" />
+    </div>
+    <div class="kardex-info">
+      <h3>I. DATOS PERSONALES</h3>
+      <div class="kardex-field">
+        <span class="k-label">Cédula:</span>
+        <span class="k-value">{{ printingPerson.cedula }}</span>
+      </div>
+      <div class="kardex-field">
+        <span class="k-label">Nombre:</span>
+        <span class="k-value">{{ printingPerson.names }}</span>
+      </div>
+      <div class="kardex-field">
+        <span class="k-label">Ap. Paterno:</span>
+        <span class="k-value">{{ printingPerson.paternalSurname }}</span>
+      </div>
+      <div class="kardex-field">
+        <span class="k-label">Ap. Materno:</span>
+        <span class="k-value">{{ printingPerson.maternalSurname }}</span>
+      </div>
+      <div class="kardex-field">
+        <span class="k-label">Género:</span>
+        <span class="k-value">{{ printingPerson.gender }}</span>
+      </div>
+      <div class="kardex-field">
+        <span class="k-label">Tipo Personal:</span>
+        <span class="k-value">{{ printingPerson.type }}</span>
+      </div>
+      <div class="kardex-field">
+        <span class="k-label">Teléfono:</span>
+        <span class="k-value">{{ printingPerson.phones && printingPerson.phones.length > 0 ? printingPerson.phones[0] : 'Sin teléfono' }}</span>
+      </div>
+    </div>
+  </div>
+</div>
