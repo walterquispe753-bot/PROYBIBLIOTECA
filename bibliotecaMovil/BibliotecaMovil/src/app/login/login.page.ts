@@ -55,6 +55,8 @@ export class LoginPage {
             this.errorMessage = 'No se pudo abrir la sección de préstamos.';
           });
       },
+
+      //metodo para manejar el error de login
       error: (err: HttpErrorResponse) => {
         this.loading = false;
         const backendMsg = err.error?.message;
