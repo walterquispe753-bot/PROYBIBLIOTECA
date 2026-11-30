@@ -51,11 +51,11 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
         // [MODIFICADO] Permite navegador local (Angular/Ionic) y orígenes de Capacitor en Android
         configuration.setAllowedOriginPatterns(List.of(
+                "http://localhost",
                 "http://localhost:*",
+                "https://localhost",
                 "https://localhost:*",
-                "capacitor://localhost",
-                "http://capacitor://localhost",
-                "https://capacitor://localhost"
+                "capacitor://localhost"
         ));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(List.of("*"));
