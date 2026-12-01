@@ -87,6 +87,7 @@ export class GestionPrestamosEjComponent implements OnInit {
   datosRegistrados: RegistroApi[] = [];
   personasConAcceso: PersonaConAcceso[] = [];
   ejemplaresDisponibles: EjemplarDisponible[] = [];
+  private catalogoEjemplares: EjemplarDisponible[] = [];
   cargandoPrestamos = false;
   cargandoPersonas = false;
   cargandoEjemplares = false;
@@ -197,6 +198,7 @@ export class GestionPrestamosEjComponent implements OnInit {
       estudiante: null
     };
     this.detallesNuevos = [{ id: this.siguienteDetalleId++, codinv: null }];
+    this.refrescarListaEjemplaresDisponibles();
     this.nuevoPrestamoAbierto = true;
   }
 
@@ -246,6 +248,7 @@ export class GestionPrestamosEjComponent implements OnInit {
         this.prestamos = (cabeceras ?? []).map(item =>
           this.mapearPrestamo(item, this.detallesRegistrados)
         );
+        this.refrescarListaEjemplaresDisponibles();
         this.cargandoPrestamos = false;
       },
       error: (err: HttpErrorResponse) => {
@@ -307,6 +310,14 @@ export class GestionPrestamosEjComponent implements OnInit {
 
     if (!codinvSeleccionados.length) {
       this.errorAlta = 'Selecciona al menos un ejemplar disponible.';
+      return;
+    }
+
+    const ejemplaresPrestados = this.obtenerCodinvPrestadosActivos();
+    const algunoYaPrestado = codinvSeleccionados.some(codinv => ejemplaresPrestados.has(codinv));
+    if (algunoYaPrestado) {
+      this.errorAlta =
+        'Uno de los ejemplares seleccionados ya se encuentra prestado y aún no ha sido devuelto.';
       return;
     }
 
@@ -502,6 +513,7 @@ export class GestionPrestamosEjComponent implements OnInit {
       if (this.prestamoSeleccionado === codip) {
         this.prestamoSeleccionado = null;
       }
+      this.refrescarListaEjemplaresDisponibles();
       this.successNotification.show();
       this.prestamoPendienteEliminar = null;
     } catch (err) {
@@ -523,6 +535,32 @@ export class GestionPrestamosEjComponent implements OnInit {
     this.detallesRegistrados = detalles ?? [];
     this.prestamos = (cabeceras ?? []).map(item =>
       this.mapearPrestamo(item, this.detallesRegistrados)
+    );
+    this.refrescarListaEjemplaresDisponibles();
+  }
+
+  private obtenerCodinvPrestadosActivos(): Set<number> {
+    const prestados = new Set<number>();
+    for (const prestamo of this.prestamos) {
+      if (prestamo.estado !== 1) continue;
+      for (const det of prestamo.detalles) {
+        if (det.estado === 'prestado' && Number.isInteger(det.codinv) && det.codinv > 0) {
+          prestados.add(det.codinv);
+        }
+      }
+    }
+    return prestados;
+  }
+
+  private refrescarListaEjemplaresDisponibles(): void {
+    const prestadosActivos = this.obtenerCodinvPrestadosActivos();
+    this.ejemplaresDisponibles = this.catalogoEjemplares.filter(
+      ejemplar => !prestadosActivos.has(ejemplar.codinv)
+    );
+    this.detallesNuevos = this.detallesNuevos.map(detalle =>
+      detalle.codinv !== null && prestadosActivos.has(Number(detalle.codinv))
+        ? { ...detalle, codinv: null }
+        : detalle
     );
   }
 
@@ -573,7 +611,7 @@ export class GestionPrestamosEjComponent implements OnInit {
         : {}) as Record<string, unknown>;
       const detCodip = Number(registroDet['codip'] ?? idObj['codip'] ?? codip);
       const codinv = Number(registroDet['codinv'] ?? idObj['codinv'] ?? 0);
-      const disponible = this.ejemplaresDisponibles.find(e => e.codinv === codinv);
+      const disponible = this.catalogoEjemplares.find(e => e.codinv === codinv);
       const rawEstadoDet = registroDet['estado'];
       const estadoDet: 'prestado' | 'devuelto' =
         rawEstadoDet === 'devuelto' || Number(rawEstadoDet) === 0
@@ -680,7 +718,7 @@ export class GestionPrestamosEjComponent implements OnInit {
           textos.map(texto => [Number(texto.codt), texto])
         );
 
-        this.ejemplaresDisponibles = ejemplares
+        this.catalogoEjemplares = ejemplares
           .filter(ejemplar =>
             Number(ejemplar.disponible) === 1 &&
             Number(ejemplar.estado ?? 1) === 1
@@ -702,6 +740,8 @@ export class GestionPrestamosEjComponent implements OnInit {
           .sort((a, b) =>
             a.titulo.localeCompare(b.titulo, 'es') || a.codinv - b.codinv
           );
+
+        this.refrescarListaEjemplaresDisponibles();
         this.cargandoEjemplares = false;
       },
       error: (error: HttpErrorResponse) => {

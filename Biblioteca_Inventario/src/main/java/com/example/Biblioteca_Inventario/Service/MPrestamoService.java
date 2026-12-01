@@ -19,28 +19,28 @@ public class MPrestamoService {
         this.repo = repo;
     }
 
-    // LISTAR TODAS LAS MAESTRAS DE PRÉSTAMO
+    // Listar todos los registros de préstamo
     public List<MPrestamo> listar() {
         return repo.findAll();
     }
 
-    // BUSCAR MAESTRA DE PRÉSTAMO POR CÓDIGO
+    // Buscar un préstamo por su código
     public MPrestamo obtener(Integer id) {
         return repo.findById(id)
             .orElseThrow(() ->
                 new NoSuchMPrestamoExistsException(
-                    "Maestra de préstamo (MPrestamo) no encontrada con código: " + id
+                    "Muestra de préstamo (MPrestamo) no encontrada con código: " + id
                 )
             );
     }
 
-    // REGISTRAR NUEVA MAESTRA DE PRÉSTAMO
+    // Registrar un nuevo préstamo
     @Transactional
     public MPrestamo guardar(MPrestamo dato) {
 
         if (dato == null) {
             throw new IllegalArgumentException(
-                "Debe ingresar los datos de la maestra de préstamo"
+                "Debe ingresar los datos del préstamo"
             );
         }
 
@@ -53,18 +53,18 @@ public class MPrestamoService {
 
         if (repo.existsById(id)) {
             throw new MPrestamoAlreadyExistsException(
-                "La maestra de préstamo ya existe con el código: " + id
+                "El préstamo ya existe con el código: " + id
             );
         }
 
         return repo.save(dato);
     }
 
-    // MODIFICAR MAESTRA DE PRÉSTAMO
+    // Actualizar los datos de un préstamo existente
     @Transactional
     public MPrestamo actualizar(Integer id, MPrestamo dato) {
 
-        // Verifica que el registro exista antes de actualizar
+        // Valida que el registro exista antes de modificarlo
         obtener(id);
 
         if (dato == null) {
@@ -73,14 +73,16 @@ public class MPrestamoService {
             );
         }
 
+       
+
         dato.setCodip(id);
         return repo.save(dato);
     }
 
-    // ELIMINAR MAESTRA DE PRÉSTAMO
+    // Eliminar un préstamo por su código
     @Transactional
     public void eliminar(Integer id) {
-        obtener(id); // Lanza NoSuchMPrestamoExistsException si no se encuentra
+        obtener(id); // Lanza NoSuchMPrestamoExistsException si no existe el registro
         repo.deleteById(id);
     }
 }

@@ -62,7 +62,6 @@
                       <i class="bi" [class.bi-chevron-down]="!servicesMenuOpen" [class.bi-chevron-up]="servicesMenuOpen" aria-hidden="true"></i>
                     </button>
                     <div id="services-submenu" [hidden]="!servicesMenuOpen">
-                      <a class="submenu-link" routerLink="/servicios" routerLinkActive="active" (click)="closeSidebar()"><i class="bi bi-gear menu-icon" aria-hidden="true"></i><span>Gestión de Servicios</span></a>
                       <a class="submenu-link" routerLink="/libros/prestamos-ej" routerLinkActive="active" (click)="closeSidebar()"><i class="bi bi-journal-check menu-icon" aria-hidden="true"></i><span>Gestión de Préstamos</span></a>
                       <a class="submenu-link" routerLink="/servicios/devoluciones" routerLinkActive="active" (click)="closeSidebar()"><i class="bi bi-arrow-return-left menu-icon" aria-hidden="true"></i><span>Gestión Devoluciones</span></a>
                       <a class="submenu-link" routerLink="/servicios/anulacion-devoluciones" routerLinkActive="active" (click)="closeSidebar()"><i class="bi bi-arrow-counterclockwise menu-icon" aria-hidden="true"></i><span>Anulación de Devoluciones</span></a>

@@ -1,2 +1,117 @@
-<section class="dashboard" aria-label="Área principal"></section>
-<h1>BIENVENIDO A LA BIBLIOTECA VIRTUAL</h1>
+<main class="dashboard" aria-labelledby="dashboard-title">
+  <section class="welcome-hero">
+    <div class="hero-copy">
+      <span class="eyebrow"><i class="bi bi-stars" aria-hidden="true"></i> BIBLIOTECA VIRTUAL</span>
+      <h1 id="dashboard-title">Un mundo de historias <span>te espera</span></h1>
+      <p>
+        Encuentra libros para aprender, imaginar y descubrir. Tu próxima lectura favorita está a
+        solo un paso.
+      </p>
+      <a
+        class="catalog-button"
+        [routerLink]="authService.isLoggedIn() ? '/students/catalog' : null"
+        (click)="handleCatalogShortcut()">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        Explorar catálogo
+        <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+      </a>
+      <div class="hero-caption">
+        <i class="bi bi-book-half" aria-hidden="true"></i>
+        <span>Todo lo que quieres leer, en un solo lugar</span>
+      </div>
+    </div>
+
+    <div class="hero-art" aria-hidden="true">
+      <div class="art-orbit orbit-one"></div>
+      <div class="art-orbit orbit-two"></div>
+      <div class="floating-spark spark-one"><i class="bi bi-stars"></i></div>
+      <div class="floating-spark spark-two"><i class="bi bi-plus-lg"></i></div>
+      <div class="book-display">
+        <div class="book book-back">
+          <span></span>
+        </div>
+        <div class="book book-middle">
+          <span></span>
+        </div>
+        <div class="book book-front">
+          <i class="bi bi-brightness-high-fill"></i>
+          <span></span>
+          <small></small>
+        </div>
+        <div class="book-pages"></div>
+      </div>
+      <div class="art-label">
+        <i class="bi bi-bookmark-heart-fill"></i>
+        <span>Tu próxima aventura</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="discover-section" aria-labelledby="discover-title">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow section-eyebrow">EMPIEZA A EXPLORAR</span>
+        <h2 id="discover-title">¿Qué te gustaría leer hoy?</h2>
+      </div>
+      <p>Déjate llevar por la curiosidad y encuentra una historia hecha para ti.</p>
+    </div>
+
+    <div class="discovery-grid">
+      <a
+        class="discovery-card catalog-card"
+        [routerLink]="authService.isLoggedIn() ? '/students/catalog' : null"
+        (click)="handleCatalogShortcut()">
+        <span class="card-icon"><i class="bi bi-collection" aria-hidden="true"></i></span>
+        <span class="card-copy">
+          <span class="card-kicker">ACCESO DIRECTO</span>
+          <span class="card-title">Catálogo de libros</span>
+          <span class="card-description">Busca y explora todos los títulos disponibles.</span>
+        </span>
+        <span class="card-arrow"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
+      </a>
+
+      <article class="discovery-card">
+        <span class="card-icon authors-icon"><i class="bi bi-pen" aria-hidden="true"></i></span>
+        <span class="card-copy">
+          <span class="card-kicker">NUEVAS IDEAS</span>
+          <span class="card-title">Conoce otros mundos</span>
+          <span class="card-description">Cada libro es una oportunidad para aprender algo nuevo.</span>
+        </span>
+      </article>
+
+      <article class="discovery-card">
+        <span class="card-icon reading-icon"><i class="bi bi-bookmark-star" aria-hidden="true"></i></span>
+        <span class="card-copy">
+          <span class="card-kicker">A TU RITMO</span>
+          <span class="card-title">Encuentra tu historia</span>
+          <span class="card-description">Explora con calma hasta dar con tu próxima lectura.</span>
+        </span>
+      </article>
+    </div>
+  </section>
+</main>
+
+@if (loginPromptOpen) {
+  <div class="login-prompt-backdrop" role="presentation" (click)="closeLoginPrompt()">
+    <section
+      class="login-prompt"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="login-prompt-title"
+      (click)="$event.stopPropagation()">
+      <button
+        class="login-prompt-close"
+        type="button"
+        aria-label="Cerrar mensaje"
+        (click)="closeLoginPrompt()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+      <span class="login-prompt-icon" aria-hidden="true">
+        <i class="bi bi-person-lock"></i>
+      </span>
+      <h2 id="login-prompt-title">Inicia sesión</h2>
+      <p>Por favor, inicie sesión para acceder al catálogo de libros.</p>
+      <button class="login-prompt-dismiss" type="button" (click)="closeLoginPrompt()">Cerrar</button>
+    </section>
+  </div>
+}

@@ -1,16 +1,17 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
 import {
   IonButton,
   IonButtons,
   IonContent,
   IonHeader,
   IonToolbar,
-  ViewWillEnter,
+  NavController,
 } from '@ionic/angular';
+import type { ViewWillEnter } from '@ionic/angular';
 import { catchError, finalize, forkJoin, map, of, TimeoutError, timeout } from 'rxjs';
+import type { Subscription } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { AuthService } from '../services/auth.service';
@@ -61,7 +62,7 @@ interface UsuarioActual {
 export class PrestamosPage implements ViewWillEnter {
   private readonly http = inject(HttpClient);
   private readonly authService = inject(AuthService);
-  private readonly router = inject(Router);
+  private readonly navCtrl = inject(NavController);
 
   private readonly prestamosApiUrl = `${environment.apiUrl}/mprestamo`;
   private readonly detallesApiUrl = `${environment.apiUrl}/dprestamo`;
@@ -83,12 +84,21 @@ export class PrestamosPage implements ViewWillEnter {
   private titulosPorCodinv = new Map<number, string>();
   private readonly catalogosNoDisponibles = new Set<string>();
   private usuarioActual: UsuarioActual = { login: '', codper: null, ci: null };
+  private prestamosSubscription?: Subscription;
 
   ionViewWillEnter(): void {
     this.cargarPrestamos();
   }
 
+  actualizar(): void {
+    this.menuAbierto.set(false);
+    if (this.cargando()) return;
+    this.cargarPrestamos();
+  }
+
   cargarPrestamos(): void {
+    this.prestamosSubscription?.unsubscribe();
+    this.prestamosSubscription = undefined;
     this.cargando.set(true);
     this.errorMensaje.set('');
     this.advertenciaMensaje.set('');
@@ -103,7 +113,7 @@ export class PrestamosPage implements ViewWillEnter {
 
     const headers = this.getAuthHeaders(token);
 
-    forkJoin({
+    this.prestamosSubscription = forkJoin({
       cabeceras: this.http.get<unknown>(this.prestamosApiUrl, { headers }),
       detalles: this.cargarCatalogo(this.detallesApiUrl, 'dprestamo', headers),
       personas: this.cargarCatalogo(this.personasApiUrl, 'personas', headers),
@@ -125,7 +135,6 @@ export class PrestamosPage implements ViewWillEnter {
             );
           }
 
-          // [MODIFICADO] Filtra solo préstamos activos (estado === 1) del usuario actual
           const prestamosActivosDelUsuario = todosLosPrestamos.filter((prestamo) =>
             this.perteneceAUsuarioActual(prestamo),
           );
@@ -161,12 +170,17 @@ export class PrestamosPage implements ViewWillEnter {
 
   cerrarSesion(): void {
     this.menuAbierto.set(false);
+    this.prestamosSubscription?.unsubscribe();
+    this.prestamosSubscription = undefined;
+    this.cargando.set(false);
     this.authService.logout();
     this.prestamos.set([]);
     this.errorMensaje.set('');
+    this.advertenciaMensaje.set('');
+    this.usuarioActual = { login: '', codper: null, ci: null };
 
-    this.router
-      .navigateByUrl('/login')
+    this.navCtrl
+      .navigateRoot('/login')
       .then((navigated) => {
         if (!navigated) {
           this.errorMensaje.set('No se pudo volver a la pantalla de inicio de sesión.');
@@ -222,26 +236,12 @@ export class PrestamosPage implements ViewWillEnter {
   }
 
   private obtenerToken(): string {
-    if (typeof sessionStorage !== 'undefined') {
-      const sToken = sessionStorage.getItem('token');
-      if (sToken) return sToken;
-    }
-    if (typeof localStorage !== 'undefined') {
-      const lToken = localStorage.getItem('token');
-      if (lToken) return lToken;
-    }
-    return '';
+    return this.authService.getToken();
   }
 
   private obtenerLoginSesion(): string {
-    if (typeof sessionStorage !== 'undefined') {
-      const sUser = sessionStorage.getItem('username')?.trim();
-      if (sUser) return sUser;
-    }
-    if (typeof localStorage !== 'undefined') {
-      const lUser = localStorage.getItem('username')?.trim();
-      if (lUser) return lUser;
-    }
+    const user = this.authService.getUserName();
+    if (user) return user;
 
     const token = this.obtenerToken();
     if (token && token.split('.').length === 3) {
@@ -360,7 +360,6 @@ export class PrestamosPage implements ViewWillEnter {
   }
 
   private perteneceAUsuarioActual(prestamo: PrestamoItem): boolean {
-    // [AGREGADO] Solo muestra préstamos activos (estado === 1)
     if (Number(prestamo.estado) !== 1) {
       return false;
     }

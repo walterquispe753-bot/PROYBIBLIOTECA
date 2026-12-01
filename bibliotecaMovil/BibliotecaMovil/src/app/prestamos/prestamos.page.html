@@ -20,6 +20,14 @@
   </ion-toolbar>
   @if (menuAbierto()) {
   <div id="prestamos-menu" class="logout-menu" role="menu">
+    <button
+      type="button"
+      role="menuitem"
+      [disabled]="cargando()"
+      (click)="actualizar()"
+    >
+      {{ cargando() ? 'Actualizando...' : 'Actualizar' }}
+    </button>
     <button type="button" role="menuitem" (click)="cerrarSesion()">Cerrar sesión</button>
   </div>
   }

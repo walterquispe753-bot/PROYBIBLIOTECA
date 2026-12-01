@@ -570,7 +570,7 @@ export class GestionEjemplaresComponent implements OnInit {
           ...registroObjetivo,
           codinv: id,
           estado: 1,
-          disponible: Number(registroObjetivo['disponible'] ?? 1),
+          disponible: 1,
           per_resp: perRespNormalizado,
           perResp: perRespNormalizado
         };
@@ -579,6 +579,14 @@ export class GestionEjemplaresComponent implements OnInit {
 
       this.registros = await firstValueFrom(this.http.get<Registro[]>(this.apiUrl)) ?? [];
       this.paginaEjemplares = 1;
+      if (tipoEstado === 'habilitar') {
+        this.textosRegistrados = await firstValueFrom(
+          this.http.get<TextoApi[]>(this.textosApiUrl)
+        ) ?? [];
+        this.filtroTextos = 'activos';
+        this.filtroEjemplares = 'activos';
+        this.paginaTextos = 1;
+      }
       this.procesandoEstado = false;
       this.successNotification.show();
       this.confirmacion = null;

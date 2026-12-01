@@ -6,7 +6,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.Biblioteca_Inventario.model.Ejemplares;
+import com.example.Biblioteca_Inventario.model.Textos;
 import com.example.Biblioteca_Inventario.repository.EjemplaresRepo;
+import com.example.Biblioteca_Inventario.repository.TextosRepo;
 import com.example.Biblioteca_Inventario.exception.NoSuchEjemplaresExistsException;
 import com.example.Biblioteca_Inventario.exception.EjemplaresAlreadyExistsException;
 
@@ -14,9 +16,11 @@ import com.example.Biblioteca_Inventario.exception.EjemplaresAlreadyExistsExcept
 public class EjemplaresService {
 
     private final EjemplaresRepo repo;
+    private final TextosRepo textosRepo;
 
-    public EjemplaresService(EjemplaresRepo repo) {
+    public EjemplaresService(EjemplaresRepo repo, TextosRepo textosRepo) {
         this.repo = repo;
+        this.textosRepo = textosRepo;
     }
 
     // LISTAR TODOS LOS EJEMPLARES
@@ -64,8 +68,7 @@ public class EjemplaresService {
     @Transactional
     public Ejemplares actualizar(Integer id, Ejemplares dato) {
 
-        // Verifica que el registro exista antes de actualizar
-        obtener(id);
+        Ejemplares existente = obtener(id);
 
         if (dato == null) {
             throw new IllegalArgumentException(
@@ -74,7 +77,18 @@ public class EjemplaresService {
         }
 
         dato.setCodinv(id);
-        return repo.save(dato);
+        Ejemplares actualizado = repo.save(dato);
+
+        if (Integer.valueOf(0).equals(existente.getEstado())
+            && Integer.valueOf(1).equals(dato.getEstado())
+            && dato.getCodt() != null) {
+            textosRepo.findById(dato.getCodt()).ifPresent(texto -> {
+                texto.setEstado(1);
+                textosRepo.save(texto);
+            });
+        }
+
+        return actualizado;
     }
 
     // ELIMINAR EJEMPLAR

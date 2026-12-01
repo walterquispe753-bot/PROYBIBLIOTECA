@@ -177,6 +177,11 @@ export class AnulacionDevolucionesComponent implements OnInit {
       this.errorAnulacion = 'No se encontraron todos los ejemplares en el inventario.';
       return;
     }
+    const prestamo = this.prestamosApi.get(devolucion.codip);
+    if (!prestamo) {
+      this.errorAnulacion = 'No se encontró el préstamo asociado a esta devolución.';
+      return;
+    }
 
     this.anulando = true;
     this.errorAnulacion = '';
@@ -200,6 +205,20 @@ export class AnulacionDevolucionesComponent implements OnInit {
         );
         cambiosAplicados = true;
       }
+
+      const prestamoActualizado = {
+        ...prestamo,
+        codip: devolucion.codip,
+        estado: 1
+      };
+      await firstValueFrom(
+        this.http.put<RegistroApi>(
+          `${this.prestamosApiUrl}/${devolucion.codip}`,
+          prestamoActualizado
+        )
+      );
+      this.prestamosApi.set(devolucion.codip, prestamoActualizado);
+      cambiosAplicados = true;
 
       for (const { detalle, registro } of ejemplares) {
         await firstValueFrom(

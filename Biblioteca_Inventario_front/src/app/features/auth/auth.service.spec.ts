@@ -45,12 +45,14 @@ describe('AuthService', () => {
       { codr: 3, nombre: 'BIBLIOTECARIO' }
     ]);
     httpTestingController.expectOne(`${environment.apiUrl}/menus`).flush([
-      { codm: 1, nombre: 'Inicio' },
-      { codm: 4, nombre: 'Libros' }
+      { codm: 1, nombre: 'Inicio', estado: 1 },
+      { codm: 4, nombre: 'Libros', estado: 1 },
+      { codm: 5, nombre: 'Reportes', estado: 0 }
     ]);
     httpTestingController.expectOne(`${environment.apiUrl}/rolme`).flush([
       { id: { codr: 3, codm: 1 } },
-      { id: { codr: 3, codm: 4 } }
+      { id: { codr: 3, codm: 4 } },
+      { id: { codr: 3, codm: 5 } }
     ]);
 
     expect(loginResponse).toEqual(jasmine.objectContaining({ jwt: 'test-token' }));
@@ -58,6 +60,25 @@ describe('AuthService', () => {
     expect(JSON.parse(sessionStorage.getItem('roleMenusMap') ?? '{}')).toEqual({
       BIBLIOTECARIO: ['Inicio', 'Libros']
     });
+  });
+
+  it('removes inactive menus from role assignments already returned by the server', () => {
+    authService.login({ login: 'bibliotecario', passwd: 'password' }).subscribe();
+
+    httpTestingController.expectOne(`${environment.apiUrl}/auth/login`).flush({
+      jwt: 'test-token',
+      roles: ['BIBLIOTECARIO'],
+      roleMenus: { BIBLIOTECARIO: ['Inicio', 'Reportes'] }
+    });
+
+    httpTestingController.expectOne(`${environment.apiUrl}/menus`).flush([
+      { codm: 1, nombre: 'Inicio', estado: 1 },
+      { codm: 5, nombre: 'Reportes', estado: 0 }
+    ]);
+
+    expect(authService.currentMenus()).toEqual(['Inicio']);
+    expect(authService.roleMenusMap()).toEqual({ BIBLIOTECARIO: ['Inicio'] });
+    expect(JSON.parse(sessionStorage.getItem('userMenus') ?? '[]')).toEqual(['Inicio']);
   });
 
   it('keeps an explicitly empty role assignment instead of using generic login menus', () => {
@@ -72,7 +93,7 @@ describe('AuthService', () => {
       { codr: 3, nombre: 'BIBLIOTECARIO' }
     ]);
     httpTestingController.expectOne(`${environment.apiUrl}/menus`).flush([
-      { codm: 1, nombre: 'Inicio' }
+      { codm: 1, nombre: 'Inicio', estado: 1 }
     ]);
     httpTestingController.expectOne(`${environment.apiUrl}/rolme`).flush([]);
 

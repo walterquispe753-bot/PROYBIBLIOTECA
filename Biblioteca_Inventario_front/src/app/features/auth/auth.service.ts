@@ -14,6 +14,7 @@ interface RoleRecord {
 interface MenuRecord {
   codm?: number;
   nombre?: string;
+  estado?: number;
 }
 
 interface RoleMenuRecord {
@@ -266,23 +267,39 @@ export class AuthService {
     const rolesConMapa = new Set(
       Object.keys(roleMenus).map(role => this.normalizeRole(role))
     );
+    const menusRequest = this.http.get<MenuRecord[]>(`${environment.apiUrl}/menus`);
 
-    if (
-      rolesUsuario.length === 0 ||
-      rolesUsuario.every(role => rolesConMapa.has(this.normalizeRole(role)))
-    ) {
-      return of(void 0);
+    if (rolesUsuario.length === 0) {
+      return menusRequest.pipe(
+        map(menus => {
+          this.currentMenus.set(this.filterActiveMenuNames(this.currentMenus(), menus));
+          if (isPlatformBrowser(this.platformId)) {
+            sessionStorage.setItem('userMenus', JSON.stringify(this.currentMenus()));
+          }
+        })
+      );
+    }
+
+    const needsRoleAssignments = rolesUsuario.some(
+      role => !rolesConMapa.has(this.normalizeRole(role))
+    );
+
+    if (!needsRoleAssignments) {
+      return menusRequest.pipe(
+        map(menus => this.filterStoredRoleMenus(menus))
+      );
     }
 
     return forkJoin({
       roles: this.http.get<RoleRecord[]>(`${environment.apiUrl}/roles`),
-      menus: this.http.get<MenuRecord[]>(`${environment.apiUrl}/menus`),
+      menus: menusRequest,
       asignaciones: this.http.get<RoleMenuRecord[]>(`${environment.apiUrl}/rolme`)
     }).pipe(
       map(({ roles, menus, asignaciones }) => {
         const loadedRoleMenus: Record<string, string[]> = {};
 
         rolesUsuario.forEach(roleName => {
+          loadedRoleMenus[roleName] = [];
           const role = roles.find(item =>
             item.nombre && this.normalizeRole(item.nombre) === this.normalizeRole(roleName)
           );
@@ -294,7 +311,9 @@ export class AuthService {
             .filter(assignment => this.getAssignedRoleId(assignment) === roleId)
             .map(assignment => {
               const menuId = this.getAssignedMenuId(assignment);
-              return menus.find(menu => Number(menu.codm) === menuId)?.nombre;
+              return menus.find(menu =>
+                Number(menu.codm) === menuId && Number(menu.estado) === 1
+              )?.nombre;
             })
             .filter((name): name is string =>
               typeof name === 'string' && name.trim().length > 0
@@ -308,15 +327,48 @@ export class AuthService {
           ...loadedRoleMenus
         };
         this.roleMenusMap.set(updatedRoleMenus);
-
-        if (isPlatformBrowser(this.platformId)) {
-          sessionStorage.setItem('roleMenusMap', JSON.stringify(updatedRoleMenus));
-        }
-
-        const activeRole = this.currentRole();
-        if (activeRole) this.setRole(activeRole);
+        this.filterStoredRoleMenus(menus);
       })
     );
+  }
+
+  private filterStoredRoleMenus(menus: MenuRecord[]): void {
+    const updatedRoleMenus = Object.fromEntries(
+      Object.entries(this.roleMenusMap()).map(([role, assignedMenus]) => [
+        role,
+        this.filterActiveMenuNames(assignedMenus, menus)
+      ])
+    );
+    this.roleMenusMap.set(updatedRoleMenus);
+
+    if (isPlatformBrowser(this.platformId)) {
+      sessionStorage.setItem('roleMenusMap', JSON.stringify(updatedRoleMenus));
+    }
+
+    const activeRole = this.currentRole();
+    if (activeRole) {
+      this.setRole(activeRole);
+    }
+  }
+
+  private filterActiveMenuNames(names: string[], menus: MenuRecord[]): string[] {
+    const activeNames = new Set(
+      menus
+        .filter((menu): menu is MenuRecord & { nombre: string } =>
+          Number(menu.estado) === 1 && typeof menu.nombre === 'string'
+        )
+        .map(menu => this.normalizeMenuName(menu.nombre))
+    );
+
+    return Array.isArray(names)
+      ? names.filter((name): name is string =>
+        typeof name === 'string' && activeNames.has(this.normalizeMenuName(name))
+      )
+      : [];
+  }
+
+  private normalizeMenuName(name: string): string {
+    return name.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
   }
 
   private getAssignedRoleId(assignment: RoleMenuRecord): number | null {

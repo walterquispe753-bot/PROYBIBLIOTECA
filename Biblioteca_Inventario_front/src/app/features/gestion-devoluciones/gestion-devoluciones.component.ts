@@ -29,6 +29,7 @@ interface Prestamo {
   tipo: string;
   estado: number;
   detalles: DetallePrestamo[];
+  registroApi: RegistroApi;
 }
 
 interface EjemplarApi {
@@ -109,8 +110,8 @@ export class GestionDevolucionesComponent implements OnInit {
         String(prestamo.codip).includes(numero) ||
         prestamo.detalles.some(detalle => String(detalle.codinv).includes(numero));
       const coincideEstado = this.filtroEstado === 'devueltos'
-        ? prestamo.detalles.some(detalle => detalle.estado === 0)
-        : prestamo.detalles.some(detalle => detalle.estado !== 0);
+        ? prestamo.estado === 0
+        : prestamo.estado === 1;
 
       return coincideFechaInicio && coincideFechaFin && coincideEstudiante &&
         coincideNumero && coincideEstado;
@@ -211,6 +212,17 @@ export class GestionDevolucionesComponent implements OnInit {
       return;
     }
 
+    const prestamoActual = this.prestamos.find(item => item.codip === codip);
+    if (!prestamoActual) {
+      this.errorDevolucion = 'No se encontró el préstamo seleccionado.';
+      return;
+    }
+
+    const codigosDevueltos = new Set(ejemplares.map(detalle => detalle.codinv));
+    const todosLosEjemplaresDevueltos = prestamoActual.detalles.every(detalle =>
+      detalle.estado === 0 || codigosDevueltos.has(detalle.codinv)
+    );
+
     this.guardando = true;
     this.errorDevolucion = '';
     let cabeceraCreada = false;
@@ -229,14 +241,13 @@ export class GestionDevolucionesComponent implements OnInit {
         );
       }, 0) + 1;
 
-      const prestamo = this.prestamos.find(item => item.codip === codip);
       const payloadCabecera = {
         coddev: siguienteCodigo,
         codip,
         fecha: new Date().toISOString().slice(0, 10),
         estado: 1,
-        ci: prestamo?.ci,
-        login: prestamo?.login
+        ci: prestamoActual.ci,
+        login: prestamoActual.login
       };
       const creada = await firstValueFrom(
         this.http.post<RegistroApi>(this.devolucionesApiUrl, payloadCabecera)
@@ -277,13 +288,26 @@ export class GestionDevolucionesComponent implements OnInit {
         }
       }
 
+      if (todosLosEjemplaresDevueltos) {
+        await firstValueFrom(
+          this.http.put<RegistroApi>(
+            `${this.prestamosApiUrl}/${codip}`,
+            { ...prestamoActual.registroApi, codip, estado: 0 }
+          )
+        );
+      }
+
       this.prestamos = this.prestamos.map(prestamoItem =>
         prestamoItem.codip !== codip
           ? prestamoItem
           : {
               ...prestamoItem,
+              estado: todosLosEjemplaresDevueltos ? 0 : prestamoItem.estado,
+              registroApi: todosLosEjemplaresDevueltos
+                ? { ...prestamoItem.registroApi, codip, estado: 0 }
+                : prestamoItem.registroApi,
               detalles: prestamoItem.detalles.map(detalle =>
-                this.ejemplaresMarcados.has(detalle.codinv)
+                codigosDevueltos.has(detalle.codinv)
                   ? { ...detalle, estado: 0, registroApi: { ...detalle.registroApi, estado: 0 } }
                   : detalle
               )
@@ -291,6 +315,7 @@ export class GestionDevolucionesComponent implements OnInit {
       );
       this.ejemplaresMarcados.clear();
       this.confirmacionAbierta = false;
+      this.actualizarFiltros();
       this.cargarHistorialDevoluciones();
       this.successNotification.show();
     } catch (error) {
@@ -431,7 +456,8 @@ export class GestionDevolucionesComponent implements OnInit {
           ? 'Domicilio'
           : String(tipoPrestamo),
       estado: Number(cabecera['estado'] ?? 1),
-      detalles
+      detalles,
+      registroApi: cabecera
     };
   }
 

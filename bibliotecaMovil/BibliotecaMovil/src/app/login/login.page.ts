@@ -2,8 +2,9 @@ import { CommonModule } from '@angular/common';
 import type { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import { IonButton, IonContent, IonInput, IonSpinner } from '@ionic/angular';
+import { IonButton, IonContent, IonInput, IonSpinner, NavController } from '@ionic/angular';
+import type { ViewDidEnter, ViewWillEnter } from '@ionic/angular';
+import { TimeoutError } from 'rxjs';
 
 import { AuthService } from '../services/auth.service';
 
@@ -14,16 +15,33 @@ import { AuthService } from '../services/auth.service';
   standalone: true,
   imports: [CommonModule, FormsModule, IonButton, IonContent, IonInput, IonSpinner],
 })
-export class LoginPage {
+export class LoginPage implements ViewWillEnter, ViewDidEnter {
   protected username = '';
   protected password = '';
   protected loading = false;
   protected errorMessage = '';
 
   private readonly authService = inject(AuthService);
-  private readonly router = inject(Router);
+  private readonly navCtrl = inject(NavController);
+
+  ionViewWillEnter(): void {
+    this.reiniciarFormulario();
+  }
+
+  ionViewDidEnter(): void {
+    this.loading = false;
+  }
+
+  private reiniciarFormulario(): void {
+    this.username = '';
+    this.password = '';
+    this.loading = false;
+    this.errorMessage = '';
+  }
 
   onLogin(): void {
+    if (this.loading) return;
+
     const login = this.username.trim();
     const passwd = this.password;
 
@@ -43,8 +61,8 @@ export class LoginPage {
           return;
         }
         this.password = '';
-        this.router
-          .navigateByUrl('/prestamos')
+        this.navCtrl
+          .navigateRoot('/prestamos')
           .then((navigated) => {
             if (!navigated) {
               this.errorMessage = 'No se pudo abrir la sección de préstamos.';
@@ -55,10 +73,12 @@ export class LoginPage {
             this.errorMessage = 'No se pudo abrir la sección de préstamos.';
           });
       },
-
-      //metodo para manejar el error de login
-      error: (err: HttpErrorResponse) => {
+      error: (err: HttpErrorResponse | TimeoutError) => {
         this.loading = false;
+        if (err instanceof TimeoutError) {
+          this.errorMessage = 'El servidor tardó demasiado en responder. Intenta nuevamente.';
+          return;
+        }
         const backendMsg = err.error?.message;
         this.errorMessage = backendMsg || 'Usuario o contraseña incorrectos.';
       },
