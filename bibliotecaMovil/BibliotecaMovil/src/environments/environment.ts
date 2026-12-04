@@ -4,7 +4,7 @@
 
 export const environment = {
   production: false,
-  apiUrl: 'http://192.168.0.12:8181',
+  apiUrl: 'http://10.110.16.117:8181',
 };
 
 /*

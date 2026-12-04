@@ -92,6 +92,7 @@ export class GestionPrestamosEjComponent implements OnInit {
   cargandoPersonas = false;
   cargandoEjemplares = false;
   guardandoPrestamo = false;
+  mensajeExito = '';
   errorGeneral = '';
   errorPersonas = '';
   errorEjemplares = '';
@@ -189,6 +190,7 @@ export class GestionPrestamosEjComponent implements OnInit {
 
   abrirNuevoPrestamo(): void {
     this.errorAlta = '';
+    this.mensajeExito = '';
     const hoy = new Date().toISOString().slice(0, 10);
     this.nuevoPrestamo = {
       fecha: hoy,
@@ -293,6 +295,7 @@ export class GestionPrestamosEjComponent implements OnInit {
   async guardarNuevoPrestamo(): Promise<void> {
     if (this.guardandoPrestamo) return;
     this.errorAlta = '';
+    this.mensajeExito = '';
 
     const codinvSeleccionados = this.detallesNuevos
       .map(d => Number(d.codinv))
@@ -376,6 +379,11 @@ export class GestionPrestamosEjComponent implements OnInit {
         this.http.post<RegistroApi>(this.prestamosApiUrl, payloadCabecera)
       );
 
+      const mensajeBackend =
+        typeof creado?.['mensaje'] === 'string' && creado['mensaje'].trim()
+          ? creado['mensaje'].trim()
+          : 'PRESTAMO EXITOSO';
+
       const nuevoCodip = Number(creado?.['codip'] ?? siguienteCodip);
       if (Number.isInteger(nuevoCodip) && nuevoCodip > 0) {
         for (const codinv of codinvSeleccionados) {
@@ -403,8 +411,9 @@ export class GestionPrestamosEjComponent implements OnInit {
       );
       this.cargarEjemplaresDisponibles();
 
+      this.mensajeExito = mensajeBackend;
       this.guardandoPrestamo = false;
-      this.successNotification.show();
+      (this.successNotification.show as (msg?: string) => void)(mensajeBackend);
       this.cerrarNuevoPrestamo();
     } catch (err) {
       console.error('Error al registrar préstamo:', err);
